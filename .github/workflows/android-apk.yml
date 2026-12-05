@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Rust + Kotlin Android APK
 
 on:
   workflow_dispatch:
@@ -11,23 +11,32 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
 
-      - name: Install dependencies and build web bundle
+      - name: Install Rust and Android targets
         run: |
-          npm ci
-          npm run build
-          npx cap sync android
+          rustup toolchain install stable
+          rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+          cargo install cargo-ndk --locked
 
-      - name: Build Debug APK
+      - name: Run Rust NoSQL unit tests
+        working-directory: rust/cyberroad-core
+        run: cargo test
+
+      - name: Build Rust JNI libraries for Android
+        working-directory: rust/cyberroad-core
+        run: |
+          cargo ndk \
+            -t armeabi-v7a \
+            -t arm64-v8a \
+            -t x86_64 \
+            -o ../../android/app/src/main/jniLibs \
+            build --release
+
+      - name: Build Kotlin Jetpack Compose Debug APK
         working-directory: android
         run: |
           chmod +x gradlew
@@ -36,5 +45,5 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v7
         with:
-          name: cyber-roadmap-debug-apk
+          name: cyber-roadmap-rust-kotlin-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk

@@ -1,7 +1,9 @@
 node_modules/
 dist/
+rust/cyberroad-core/target/
 android/.gradle/
 android/app/build/
+android/app/src/main/jniLibs/
 android/build/
 android/local.properties
 .DS_Store
