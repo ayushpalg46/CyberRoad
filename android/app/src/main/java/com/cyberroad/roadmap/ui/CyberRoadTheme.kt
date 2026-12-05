@@ -48,29 +48,31 @@ private val OriginalDarkScheme = darkColorScheme(
     outline = CyberColors.Border
 )
 
-private val Material3FallbackDarkScheme = darkColorScheme(
-    primary = Color(0xFF7ADCA0),
-    onPrimary = Color(0xFF00391D),
-    primaryContainer = Color(0xFF00522D),
-    onPrimaryContainer = Color(0xFF96F9BA),
-    secondary = Color(0xFFB6CCB8),
-    onSecondary = Color(0xFF223526),
-    secondaryContainer = Color(0xFF384B3C),
-    onSecondaryContainer = Color(0xFFD2E8D4),
-    tertiary = Color(0xFFE5C467),
-    onTertiary = Color(0xFF3C2F00),
-    background = Color(0xFF101411),
-    onBackground = Color(0xFFE0E4DF),
-    surface = Color(0xFF101411),
-    onSurface = Color(0xFFE0E4DF),
-    surfaceVariant = Color(0xFF404942),
-    onSurfaceVariant = Color(0xFFC0C9C0),
-    surfaceContainerLowest = Color(0xFF0B0F0C),
-    surfaceContainerLow = Color(0xFF181D19),
-    surfaceContainer = Color(0xFF1C211D),
-    surfaceContainerHigh = Color(0xFF262B27),
-    surfaceContainerHighest = Color(0xFF313632),
-    outline = Color(0xFF8A938B)
+private val Material3DarkScheme = darkColorScheme(
+    primary = Color(0xFFA8C7FA),
+    onPrimary = Color(0xFF062E6F),
+    primaryContainer = Color(0xFF0842A0),
+    onPrimaryContainer = Color(0xFFD3E3FD),
+    secondary = Color(0xFF7FCFFF),
+    onSecondary = Color(0xFF003355),
+    secondaryContainer = Color(0xFF004A77),
+    onSecondaryContainer = Color(0xFFC2E7FF),
+    tertiary = Color(0xFF6DD58C),
+    onTertiary = Color(0xFF0A3818),
+    tertiaryContainer = Color(0xFF0F5223),
+    onTertiaryContainer = Color(0xFFC4EED0),
+    background = Color(0xFF111318),
+    onBackground = Color(0xFFE2E2E9),
+    surface = Color(0xFF111318),
+    onSurface = Color(0xFFE2E2E9),
+    surfaceVariant = Color(0xFF44474E),
+    onSurfaceVariant = Color(0xFFC4C6D0),
+    surfaceContainerLowest = Color(0xFF0C0E13),
+    surfaceContainerLow = Color(0xFF191C20),
+    surfaceContainer = Color(0xFF1D2024),
+    surfaceContainerHigh = Color(0xFF282A2F),
+    surfaceContainerHighest = Color(0xFF33353A),
+    outline = Color(0xFF8E9099)
 )
 
 private val BaseMono = Typography()
@@ -98,7 +100,7 @@ fun CyberRoadTheme(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 dynamicDarkColorScheme(context)
             } else {
-                Material3FallbackDarkScheme
+                Material3DarkScheme
             }
         }
     }

@@ -29,6 +29,7 @@ enum class AppTab(val label: String) {
     NOSQL_LOG("Log & NoSQL")
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CyberRoadApp(
     data: RoadmapData,
@@ -117,6 +118,22 @@ fun CyberRoadApp(
 
     Scaffold(
         containerColor = cs.background,
+        floatingActionButton = {
+            if (isM3 && activeTab == AppTab.ROADMAP) {
+                ExtendedFloatingActionButton(
+                    onClick = { focusMode = !focusMode },
+                    icon = {
+                        Icon(
+                            if (focusMode) Icons.Default.VisibilityOff else Icons.Default.CenterFocusStrong,
+                            contentDescription = null
+                        )
+                    },
+                    text = { Text(if (focusMode) "Exit Focus" else "Focus Next") },
+                    containerColor = cs.primaryContainer,
+                    contentColor = cs.onPrimaryContainer
+                )
+            }
+        },
         bottomBar = {
             NavigationBar(
                 containerColor = if (isM3) cs.surfaceContainer else cs.surface,
@@ -124,7 +141,7 @@ fun CyberRoadApp(
             ) {
                 AppTab.entries.forEach { tab ->
                     val icon = when (tab) {
-                        AppTab.ROADMAP -> Icons.Default.Terminal
+                        AppTab.ROADMAP -> if (isM3) Icons.Default.Map else Icons.Default.Terminal
                         AppTab.TRACKERS -> Icons.Default.TrackChanges
                         AppTab.NOSQL_LOG -> Icons.Default.Storage
                     }
@@ -154,86 +171,116 @@ fun CyberRoadApp(
             // Header
             Surface(
                 color = if (isM3) cs.surfaceContainerLow else cs.surface,
-                tonalElevation = if (isM3) 2.dp else 0.dp,
+                tonalElevation = if (isM3) 3.dp else 0.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    // Row 1: Title + Focus + Export
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
                             Icon(
                                 if (isM3) Icons.Default.Shield else Icons.Default.Terminal,
                                 contentDescription = null,
                                 tint = cs.primary,
                                 modifier = Modifier.size(18.dp)
                             )
-                            Spacer(Modifier.width(6.dp))
+                            Spacer(Modifier.width(8.dp))
                             Text(
-                                if (isM3) "CyberRoadmap" else "OPERATION_LOG // RUST+NOSQL",
+                                if (isM3) "CyberRoadmap" else "OPERATION_LOG // RUST",
                                 color = cs.primary,
-                                fontSize = if (isM3) 16.sp else 11.sp,
-                                fontWeight = if (isM3) FontWeight.Bold else FontWeight.Normal,
-                                letterSpacing = if (isM3) 0.sp else 1.sp
+                                fontSize = if (isM3) 18.sp else 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
 
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            // Dual UI Mode Switcher
-                            FilterChip(
-                                selected = isM3,
-                                onClick = {
-                                    switchUiMode(if (isM3) UiMode.ORIGINAL else UiMode.MATERIAL3)
-                                },
-                                label = {
+                        Spacer(Modifier.width(8.dp))
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            if (!isM3) {
+                                OutlinedButton(
+                                    onClick = { focusMode = !focusMode },
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                                    shape = RoundedCornerShape(6.dp),
+                                    border = BorderStroke(1.dp, if (focusMode) cs.primary else cs.outline),
+                                    modifier = Modifier.height(30.dp)
+                                ) {
                                     Text(
-                                        if (isM3) "M3 UI" else "Original",
-                                        fontSize = 11.sp
+                                        if (focusMode) "Focus: ON" else "Focus",
+                                        fontSize = 11.sp,
+                                        color = if (focusMode) cs.primary else cs.onSurfaceVariant
                                     )
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        if (isM3) Icons.Default.AutoAwesome else Icons.Default.Code,
-                                        contentDescription = "Switch UI mode",
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                },
-                                modifier = Modifier.height(30.dp)
-                            )
-
-                            OutlinedButton(
-                                onClick = { focusMode = !focusMode },
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-                                shape = RoundedCornerShape(if (isM3) 16.dp else 6.dp),
-                                border = BorderStroke(1.dp, if (focusMode) cs.primary else cs.outline),
-                                modifier = Modifier.height(30.dp)
-                            ) {
-                                Text(
-                                    if (focusMode) "Focus: ON" else "Focus",
-                                    fontSize = 11.sp,
-                                    color = if (focusMode) cs.primary else cs.onSurfaceVariant
-                                )
+                                }
                             }
-
-                            OutlinedButton(
-                                onClick = {
-                                    val report = buildProgressReport(data, state, doneTopics, totalTopics, overallPct, streak)
-                                    onShareText("cyber-roadmap-progress-$today.txt", report)
-                                },
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-                                shape = RoundedCornerShape(if (isM3) 16.dp else 6.dp),
-                                border = BorderStroke(1.dp, cs.outline),
-                                modifier = Modifier.height(30.dp)
-                            ) {
-                                Text("Export", fontSize = 11.sp, color = cs.onSurfaceVariant)
+                            if (isM3) {
+                                FilledTonalButton(
+                                    onClick = {
+                                        val report = buildProgressReport(data, state, doneTopics, totalTopics, overallPct, streak)
+                                        onShareText("cyber-roadmap-progress-$today.txt", report)
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
+                                    modifier = Modifier.height(32.dp)
+                                ) {
+                                    Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(14.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("Export", fontSize = 12.sp)
+                                }
+                            } else {
+                                OutlinedButton(
+                                    onClick = {
+                                        val report = buildProgressReport(data, state, doneTopics, totalTopics, overallPct, streak)
+                                        onShareText("cyber-roadmap-progress-$today.txt", report)
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                                    shape = RoundedCornerShape(6.dp),
+                                    border = BorderStroke(1.dp, cs.outline),
+                                    modifier = Modifier.height(30.dp)
+                                ) {
+                                    Text("Export", fontSize = 11.sp, color = cs.onSurfaceVariant)
+                                }
                             }
                         }
                     }
 
                     Spacer(Modifier.height(10.dp))
 
+                    // Row 2: Always-visible Segmented UI Mode Switcher
+                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                        UiMode.entries.forEachIndexed { index, mode ->
+                            SegmentedButton(
+                                selected = uiMode == mode,
+                                onClick = { switchUiMode(mode) },
+                                shape = SegmentedButtonDefaults.itemShape(index = index, count = UiMode.entries.size),
+                                icon = {
+                                    SegmentedButtonDefaults.Icon(active = uiMode == mode) {
+                                        Icon(
+                                            if (mode == UiMode.MATERIAL3) Icons.Default.AutoAwesome else Icons.Default.Terminal,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
+                            ) {
+                                Text(
+                                    if (mode == UiMode.ORIGINAL) "Original UI" else "Material 3 UI",
+                                    fontSize = 12.sp,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+
+                    // Row 3: Progress + Streak
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -242,20 +289,20 @@ fun CyberRoadApp(
                         Text(
                             "$doneTopics / $totalTopics topics ($overallPct%)",
                             color = cs.onBackground,
-                            fontSize = 14.sp,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 Icons.Default.LocalFireDepartment,
                                 contentDescription = null,
-                                tint = cs.secondary,
+                                tint = if (isM3) cs.tertiary else cs.secondary,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(Modifier.width(4.dp))
                             Text(
                                 "$streak day${if (streak == 1) "" else "s"}",
-                                color = cs.secondary,
+                                color = if (isM3) cs.tertiary else cs.secondary,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium
                             )
@@ -286,7 +333,7 @@ fun CyberRoadApp(
                 }
             }
 
-            HorizontalDivider(color = cs.outline.copy(alpha = if (isM3) 0.35f else 1f))
+            HorizontalDivider(color = cs.outline.copy(alpha = if (isM3) 0.25f else 1f))
 
             when (activeTab) {
                 AppTab.ROADMAP -> {
@@ -298,7 +345,7 @@ fun CyberRoadApp(
 
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(14.dp),
+                        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 84.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         if (nextTopic != null) {
@@ -514,9 +561,9 @@ private fun AdaptiveCard(
     if (uiMode == UiMode.MATERIAL3) {
         ElevatedCard(
             modifier = modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.elevatedCardColors(
-                containerColor = if (highlighted) cs.primaryContainer.copy(alpha = 0.35f) else cs.surfaceContainerLow
+                containerColor = if (highlighted) cs.primaryContainer else cs.surfaceContainerLow
             ),
             elevation = CardDefaults.elevatedCardElevation(defaultElevation = if (highlighted) 4.dp else 2.dp),
             content = content
@@ -543,28 +590,42 @@ private fun NextUpCard(
     onOpenUrl: (String) -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
+    val isM3 = uiMode == UiMode.MATERIAL3
     AdaptiveCard(
         uiMode = uiMode,
         highlighted = true,
         modifier = Modifier.clickable(onClick = onOpen)
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 "NEXT UP · $stepLabel",
-                color = cs.primary,
+                color = if (isM3) cs.onPrimaryContainer else cs.primary,
                 fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = if (uiMode == UiMode.ORIGINAL) 1.sp else 0.4.sp
+                fontWeight = FontWeight.Bold,
+                letterSpacing = if (isM3) 0.5.sp else 1.sp
             )
-            Spacer(Modifier.height(4.dp))
-            Text(topic.title, color = cs.onBackground, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             Spacer(Modifier.height(6.dp))
             Text(
-                "Open: ${topic.resourceLabel} ↗",
-                color = cs.primary,
-                fontSize = 12.sp,
-                modifier = Modifier.clickable { onOpenUrl(topic.url) }
+                topic.title,
+                color = if (isM3) cs.onPrimaryContainer else cs.onBackground,
+                fontSize = if (isM3) 15.sp else 14.sp,
+                fontWeight = FontWeight.SemiBold
             )
+            Spacer(Modifier.height(8.dp))
+            if (isM3) {
+                AssistChip(
+                    onClick = { onOpenUrl(topic.url) },
+                    label = { Text(topic.resourceLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    leadingIcon = { Icon(Icons.Default.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                )
+            } else {
+                Text(
+                    "Open: ${topic.resourceLabel} ↗",
+                    color = cs.primary,
+                    fontSize = 12.sp,
+                    modifier = Modifier.clickable { onOpenUrl(topic.url) }
+                )
+            }
         }
     }
 }
@@ -593,8 +654,8 @@ private fun PhaseCard(
     val done = live.count { checked["${phase.id}-${it.originalIndex}"] == true }
     val gatePassed = Regex("^https?://\\S+$").matches(gateValue.trim())
 
-    AdaptiveCard(uiMode = uiMode, highlighted = isExpanded && !isM3) {
-        Column(modifier = Modifier.padding(14.dp)) {
+    AdaptiveCard(uiMode = uiMode, highlighted = false) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -604,19 +665,19 @@ private fun PhaseCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stepLabel, color = cs.primary, fontSize = 11.sp, letterSpacing = if (isM3) 0.4.sp else 1.sp)
+                        Text(stepLabel, color = cs.primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = if (isM3) 0.4.sp else 1.sp)
                         if (gatePassed) {
                             Spacer(Modifier.width(8.dp))
-                            Text("GATE PASSED", color = cs.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text("GATE PASSED", color = if (isM3) cs.tertiary else cs.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                     Spacer(Modifier.height(2.dp))
-                    Text(phase.title, color = cs.onBackground, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(phase.title, color = cs.onBackground, fontSize = if (isM3) 17.sp else 15.sp, fontWeight = FontWeight.Bold)
                     Text(phase.tagline, color = cs.onSurfaceVariant, fontSize = 12.sp)
                 }
                 Spacer(Modifier.width(8.dp))
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("$done/${live.size}", color = cs.secondary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    Text("$done/${live.size}", color = if (isM3) cs.secondary else cs.secondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     Icon(
                         if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                         contentDescription = null,
@@ -627,16 +688,24 @@ private fun PhaseCard(
 
             if (isExpanded) {
                 Spacer(Modifier.height(10.dp))
-                HorizontalDivider(color = cs.outline.copy(alpha = if (isM3) 0.3f else 1f))
+                HorizontalDivider(color = cs.outline.copy(alpha = if (isM3) 0.25f else 1f))
 
                 phase.video?.let { v ->
                     Spacer(Modifier.height(8.dp))
-                    Text(
-                        "▶ Video: ${v.title}",
-                        color = cs.primary,
-                        fontSize = 12.sp,
-                        modifier = Modifier.clickable { onOpenUrl(v.url) }
-                    )
+                    if (isM3) {
+                        AssistChip(
+                            onClick = { onOpenUrl(v.url) },
+                            label = { Text("Video: ${v.title}", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            leadingIcon = { Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                        )
+                    } else {
+                        Text(
+                            "▶ Video: ${v.title}",
+                            color = cs.primary,
+                            fontSize = 12.sp,
+                            modifier = Modifier.clickable { onOpenUrl(v.url) }
+                        )
+                    }
                 }
 
                 if (phase.books.isNotEmpty()) {
@@ -656,12 +725,12 @@ private fun PhaseCard(
                 live.forEach { topic ->
                     if (topic.subGroup != null && topic.subGroup != lastSub) {
                         lastSub = topic.subGroup
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(10.dp))
                         Text(
                             topic.subGroup,
                             color = cs.primary,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
                         )
                     }
 
@@ -674,18 +743,27 @@ private fun PhaseCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 4.dp)
-                            .clip(RoundedCornerShape(if (isM3) 12.dp else 6.dp))
+                            .clip(RoundedCornerShape(if (isM3) 14.dp else 6.dp))
+                            .background(if (isM3 && isChecked) cs.surfaceContainerHighest.copy(alpha = 0.4f) else Color.Transparent)
                             .clickable { onToggleTopic(topic.originalIndex) }
-                            .padding(6.dp)
+                            .padding(8.dp)
                     ) {
                         Row(verticalAlignment = Alignment.Top) {
-                            Icon(
-                                if (isChecked) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                                contentDescription = null,
-                                tint = if (isChecked) cs.primary else cs.onSurfaceVariant.copy(alpha = 0.6f),
-                                modifier = Modifier.size(18.dp).padding(top = 2.dp)
-                            )
-                            Spacer(Modifier.width(8.dp))
+                            if (isM3) {
+                                Checkbox(
+                                    checked = isChecked,
+                                    onCheckedChange = { onToggleTopic(topic.originalIndex) },
+                                    modifier = Modifier.size(22.dp).padding(top = 2.dp)
+                                )
+                            } else {
+                                Icon(
+                                    if (isChecked) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                                    contentDescription = null,
+                                    tint = if (isChecked) cs.primary else cs.onSurfaceVariant.copy(alpha = 0.6f),
+                                    modifier = Modifier.size(18.dp).padding(top = 2.dp)
+                                )
+                            }
+                            Spacer(Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     topic.title,
@@ -697,7 +775,7 @@ private fun PhaseCard(
                                     Spacer(Modifier.height(2.dp))
                                     Text(dep, color = cs.onSurfaceVariant.copy(alpha = 0.8f), fontSize = 11.sp)
                                 }
-                                Spacer(Modifier.height(4.dp))
+                                Spacer(Modifier.height(6.dp))
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalAlignment = Alignment.CenterVertically
@@ -714,8 +792,9 @@ private fun PhaseCard(
                                     )
                                     Text(
                                         "D${topic.difficulty}",
-                                        color = cs.secondary,
-                                        fontSize = 10.sp
+                                        color = if (isM3) cs.tertiary else cs.secondary,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold
                                     )
                                     Text(
                                         if (noteText.isNotEmpty()) "note*" else "+note",
@@ -745,7 +824,7 @@ private fun PhaseCard(
                                 value = noteText,
                                 onValueChange = { onUpdateNote(key, it) },
                                 placeholder = { Text("Write a quick note...", fontSize = 12.sp) },
-                                shape = RoundedCornerShape(if (isM3) 12.dp else 4.dp),
+                                shape = RoundedCornerShape(if (isM3) 14.dp else 4.dp),
                                 modifier = Modifier.fillMaxWidth(),
                                 textStyle = LocalTextStyle.current.copy(fontSize = 12.sp, color = cs.onSurface)
                             )
@@ -755,7 +834,7 @@ private fun PhaseCard(
 
                 if (!phase.optional && gatePrompt != null) {
                     Spacer(Modifier.height(10.dp))
-                    HorizontalDivider(color = cs.outline.copy(alpha = if (isM3) 0.3f else 1f))
+                    HorizontalDivider(color = cs.outline.copy(alpha = if (isM3) 0.25f else 1f))
                     Spacer(Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -775,7 +854,7 @@ private fun PhaseCard(
                         value = gateValue,
                         onValueChange = onUpdateGate,
                         placeholder = { Text("https://github.com/you/proof", fontSize = 12.sp) },
-                        shape = RoundedCornerShape(if (isM3) 12.dp else 4.dp),
+                        shape = RoundedCornerShape(if (isM3) 14.dp else 4.dp),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         textStyle = LocalTextStyle.current.copy(fontSize = 12.sp, color = cs.onSurface)
@@ -846,7 +925,7 @@ private fun TrackersScreen(
                         value = state.cgpa,
                         onValueChange = onUpdateCgpa,
                         placeholder = { Text("e.g. 8.2", fontSize = 12.sp) },
-                        shape = RoundedCornerShape(if (isM3) 12.dp else 4.dp),
+                        shape = RoundedCornerShape(if (isM3) 14.dp else 4.dp),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         textStyle = LocalTextStyle.current.copy(fontSize = 13.sp, color = cs.onSurface)
@@ -884,21 +963,31 @@ private fun CounterRow(
             }
             Spacer(Modifier.width(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedButton(
-                    onClick = onDec,
-                    contentPadding = PaddingValues(0.dp),
-                    shape = RoundedCornerShape(if (isM3) 12.dp else 4.dp),
-                    modifier = Modifier.size(32.dp),
-                    border = BorderStroke(1.dp, cs.outline)
-                ) { Text("-", color = cs.onSurfaceVariant) }
-                Text(valueText, color = cs.onBackground, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                OutlinedButton(
-                    onClick = onInc,
-                    contentPadding = PaddingValues(0.dp),
-                    shape = RoundedCornerShape(if (isM3) 12.dp else 4.dp),
-                    modifier = Modifier.size(32.dp),
-                    border = BorderStroke(1.dp, cs.primary)
-                ) { Text("+", color = cs.primary) }
+                if (isM3) {
+                    FilledTonalIconButton(onClick = onDec, modifier = Modifier.size(34.dp)) {
+                        Icon(Icons.Default.Remove, contentDescription = "Decrease", modifier = Modifier.size(16.dp))
+                    }
+                    Text(valueText, color = cs.onBackground, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    FilledTonalIconButton(onClick = onInc, modifier = Modifier.size(34.dp)) {
+                        Icon(Icons.Default.Add, contentDescription = "Increase", modifier = Modifier.size(16.dp))
+                    }
+                } else {
+                    OutlinedButton(
+                        onClick = onDec,
+                        contentPadding = PaddingValues(0.dp),
+                        shape = RoundedCornerShape(4.dp),
+                        modifier = Modifier.size(32.dp),
+                        border = BorderStroke(1.dp, cs.outline)
+                    ) { Text("-", color = cs.onSurfaceVariant) }
+                    Text(valueText, color = cs.onBackground, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    OutlinedButton(
+                        onClick = onInc,
+                        contentPadding = PaddingValues(0.dp),
+                        shape = RoundedCornerShape(4.dp),
+                        modifier = Modifier.size(32.dp),
+                        border = BorderStroke(1.dp, cs.primary)
+                    ) { Text("+", color = cs.primary) }
+                }
             }
         }
     }
@@ -932,25 +1021,6 @@ private fun LogAndNoSqlScreen(
         item {
             AdaptiveCard(uiMode = uiMode) {
                 Column(modifier = Modifier.padding(14.dp)) {
-                    Text("UI APPEARANCE MODE", color = cs.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                    Spacer(Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        UiMode.entries.forEach { mode ->
-                            FilterChip(
-                                selected = uiMode == mode,
-                                onClick = { onUiModeChange(mode) },
-                                label = { Text(mode.label, fontSize = 12.sp) },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        item {
-            AdaptiveCard(uiMode = uiMode) {
-                Column(modifier = Modifier.padding(14.dp)) {
                     Text("UNIFIED RUST NoSQL (redb)", color = cs.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                     Spacer(Modifier.height(4.dp))
                     Text(
@@ -960,18 +1030,27 @@ private fun LogAndNoSqlScreen(
                     )
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            onClick = onBackupJson,
-                            shape = RoundedCornerShape(if (isM3) 16.dp else 6.dp),
-                            border = BorderStroke(1.dp, cs.primary),
-                            modifier = Modifier.weight(1f)
-                        ) { Text("Backup JSON", fontSize = 11.sp, color = cs.primary) }
-                        OutlinedButton(
-                            onClick = onImportJson,
-                            shape = RoundedCornerShape(if (isM3) 16.dp else 6.dp),
-                            border = BorderStroke(1.dp, cs.outline),
-                            modifier = Modifier.weight(1f)
-                        ) { Text("Restore JSON", fontSize = 11.sp, color = cs.onSurfaceVariant) }
+                        if (isM3) {
+                            FilledTonalButton(onClick = onBackupJson, modifier = Modifier.weight(1f)) {
+                                Text("Backup JSON", fontSize = 12.sp)
+                            }
+                            OutlinedButton(onClick = onImportJson, modifier = Modifier.weight(1f)) {
+                                Text("Restore JSON", fontSize = 12.sp)
+                            }
+                        } else {
+                            OutlinedButton(
+                                onClick = onBackupJson,
+                                shape = RoundedCornerShape(6.dp),
+                                border = BorderStroke(1.dp, cs.primary),
+                                modifier = Modifier.weight(1f)
+                            ) { Text("Backup JSON", fontSize = 11.sp, color = cs.primary) }
+                            OutlinedButton(
+                                onClick = onImportJson,
+                                shape = RoundedCornerShape(6.dp),
+                                border = BorderStroke(1.dp, cs.outline),
+                                modifier = Modifier.weight(1f)
+                            ) { Text("Restore JSON", fontSize = 11.sp, color = cs.onSurfaceVariant) }
+                        }
                     }
                 }
             }
@@ -986,7 +1065,7 @@ private fun LogAndNoSqlScreen(
                         value = logDraft,
                         onValueChange = { logDraft = it },
                         placeholder = { Text("What did you ship or learn today?", fontSize = 12.sp) },
-                        shape = RoundedCornerShape(if (isM3) 12.dp else 4.dp),
+                        shape = RoundedCornerShape(if (isM3) 14.dp else 4.dp),
                         modifier = Modifier.fillMaxWidth(),
                         textStyle = LocalTextStyle.current.copy(fontSize = 12.sp, color = cs.onSurface)
                     )
@@ -1040,7 +1119,7 @@ private fun LogAndNoSqlScreen(
                         value = customCat,
                         onValueChange = { customCat = it },
                         label = { Text("Category (e.g. ctf, lab, cert)", fontSize = 11.sp) },
-                        shape = RoundedCornerShape(if (isM3) 12.dp else 4.dp),
+                        shape = RoundedCornerShape(if (isM3) 14.dp else 4.dp),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         textStyle = LocalTextStyle.current.copy(fontSize = 12.sp, color = cs.onSurface)
@@ -1050,7 +1129,7 @@ private fun LogAndNoSqlScreen(
                         value = customTitle,
                         onValueChange = { customTitle = it },
                         label = { Text("Title", fontSize = 11.sp) },
-                        shape = RoundedCornerShape(if (isM3) 12.dp else 4.dp),
+                        shape = RoundedCornerShape(if (isM3) 14.dp else 4.dp),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         textStyle = LocalTextStyle.current.copy(fontSize = 12.sp, color = cs.onSurface)
@@ -1060,7 +1139,7 @@ private fun LogAndNoSqlScreen(
                         value = customPayload,
                         onValueChange = { customPayload = it },
                         label = { Text("Details / JSON / Notes", fontSize = 11.sp) },
-                        shape = RoundedCornerShape(if (isM3) 12.dp else 4.dp),
+                        shape = RoundedCornerShape(if (isM3) 14.dp else 4.dp),
                         modifier = Modifier.fillMaxWidth(),
                         textStyle = LocalTextStyle.current.copy(fontSize = 12.sp, color = cs.onSurface)
                     )
