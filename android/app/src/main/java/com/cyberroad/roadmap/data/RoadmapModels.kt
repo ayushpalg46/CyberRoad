@@ -81,6 +81,7 @@ data class RoadmapState(
     val gates: Map<Int, String> = emptyMap(),
     val funnel: Map<String, Int> = emptyMap(),
     val cgpa: String = "",
+    val uiMode: String = "original",
     val customRecords: List<CustomRecord> = emptyList()
 )
 

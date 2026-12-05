@@ -2,7 +2,6 @@ package com.cyberroad.roadmap.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -33,6 +33,8 @@ enum class AppTab(val label: String) {
 fun CyberRoadApp(
     data: RoadmapData,
     initialState: RoadmapState,
+    uiMode: UiMode,
+    onUiModeChange: (UiMode) -> Unit,
     onSaveCoreState: (RoadmapState) -> Unit,
     onSaveNote: (String, Int, String) -> Unit,
     onAddLog: (LogEntry) -> Unit,
@@ -59,11 +61,18 @@ fun CyberRoadApp(
     }
 
     val today = LocalDate.now().toString()
+    val isM3 = uiMode == UiMode.MATERIAL3
+    val cs = MaterialTheme.colorScheme
 
     fun updateState(transform: (RoadmapState) -> RoadmapState) {
         val updated = transform(state)
         state = updated
         onSaveCoreState(updated)
+    }
+
+    fun switchUiMode(next: UiMode) {
+        onUiModeChange(next)
+        updateState { it.copy(uiMode = next.key) }
     }
 
     fun markToday(dates: Set<String>): Set<String> = dates + today
@@ -107,11 +116,11 @@ fun CyberRoadApp(
     }
 
     Scaffold(
-        containerColor = CyberColors.Bg,
+        containerColor = cs.background,
         bottomBar = {
             NavigationBar(
-                containerColor = CyberColors.Surface,
-                contentColor = CyberColors.Accent
+                containerColor = if (isM3) cs.surfaceContainer else cs.surface,
+                contentColor = cs.primary
             ) {
                 AppTab.entries.forEach { tab ->
                     val icon = when (tab) {
@@ -125,11 +134,11 @@ fun CyberRoadApp(
                         icon = { Icon(icon, contentDescription = tab.label) },
                         label = { Text(tab.label, fontSize = 11.sp) },
                         colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = CyberColors.Accent,
-                            selectedTextColor = CyberColors.Accent,
-                            unselectedIconColor = CyberColors.TextDim,
-                            unselectedTextColor = CyberColors.TextDim,
-                            indicatorColor = CyberColors.BorderActive.copy(alpha = 0.4f)
+                            selectedIconColor = if (isM3) cs.onPrimaryContainer else cs.primary,
+                            selectedTextColor = cs.primary,
+                            unselectedIconColor = cs.onSurfaceVariant,
+                            unselectedTextColor = cs.onSurfaceVariant,
+                            indicatorColor = if (isM3) cs.primaryContainer else CyberColors.BorderActive.copy(alpha = 0.4f)
                         )
                     )
                 }
@@ -140,115 +149,144 @@ fun CyberRoadApp(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(CyberColors.Bg)
+                .background(cs.background)
         ) {
-            // Top Header
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(CyberColors.Surface)
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            // Header
+            Surface(
+                color = if (isM3) cs.surfaceContainerLow else cs.surface,
+                tonalElevation = if (isM3) 2.dp else 0.dp,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Default.Terminal,
-                            contentDescription = null,
-                            tint = CyberColors.Accent,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            "OPERATION_LOG // RUST+NOSQL",
-                            color = CyberColors.Accent,
-                            fontSize = 11.sp,
-                            letterSpacing = 1.sp
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            onClick = { focusMode = !focusMode },
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                            border = BorderStroke(1.dp, if (focusMode) CyberColors.Accent else CyberColors.Border),
-                            modifier = Modifier.height(28.dp)
-                        ) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                if (isM3) Icons.Default.Shield else Icons.Default.Terminal,
+                                contentDescription = null,
+                                tint = cs.primary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
                             Text(
-                                if (focusMode) "Focus: ON" else "Focus",
-                                fontSize = 11.sp,
-                                color = if (focusMode) CyberColors.Accent else CyberColors.TextMuted
+                                if (isM3) "CyberRoadmap" else "OPERATION_LOG // RUST+NOSQL",
+                                color = cs.primary,
+                                fontSize = if (isM3) 16.sp else 11.sp,
+                                fontWeight = if (isM3) FontWeight.Bold else FontWeight.Normal,
+                                letterSpacing = if (isM3) 0.sp else 1.sp
                             )
                         }
-                        OutlinedButton(
-                            onClick = {
-                                val report = buildProgressReport(data, state, doneTopics, totalTopics, overallPct, streak)
-                                onShareText("cyber-roadmap-progress-$today.txt", report)
-                            },
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                            border = BorderStroke(1.dp, CyberColors.Border),
-                            modifier = Modifier.height(28.dp)
-                        ) {
-                            Text("Export", fontSize = 11.sp, color = CyberColors.TextMuted)
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            // Dual UI Mode Switcher
+                            FilterChip(
+                                selected = isM3,
+                                onClick = {
+                                    switchUiMode(if (isM3) UiMode.ORIGINAL else UiMode.MATERIAL3)
+                                },
+                                label = {
+                                    Text(
+                                        if (isM3) "M3 UI" else "Original",
+                                        fontSize = 11.sp
+                                    )
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        if (isM3) Icons.Default.AutoAwesome else Icons.Default.Code,
+                                        contentDescription = "Switch UI mode",
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                },
+                                modifier = Modifier.height(30.dp)
+                            )
+
+                            OutlinedButton(
+                                onClick = { focusMode = !focusMode },
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                                shape = RoundedCornerShape(if (isM3) 16.dp else 6.dp),
+                                border = BorderStroke(1.dp, if (focusMode) cs.primary else cs.outline),
+                                modifier = Modifier.height(30.dp)
+                            ) {
+                                Text(
+                                    if (focusMode) "Focus: ON" else "Focus",
+                                    fontSize = 11.sp,
+                                    color = if (focusMode) cs.primary else cs.onSurfaceVariant
+                                )
+                            }
+
+                            OutlinedButton(
+                                onClick = {
+                                    val report = buildProgressReport(data, state, doneTopics, totalTopics, overallPct, streak)
+                                    onShareText("cyber-roadmap-progress-$today.txt", report)
+                                },
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                                shape = RoundedCornerShape(if (isM3) 16.dp else 6.dp),
+                                border = BorderStroke(1.dp, cs.outline),
+                                modifier = Modifier.height(30.dp)
+                            ) {
+                                Text("Export", fontSize = 11.sp, color = cs.onSurfaceVariant)
+                            }
                         }
                     }
-                }
 
-                Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(10.dp))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        "$doneTopics / $totalTopics topics ($overallPct%)",
-                        color = CyberColors.TextPrimary,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Default.LocalFireDepartment,
-                            contentDescription = null,
-                            tint = CyberColors.Amber,
-                            modifier = Modifier.size(15.dp)
-                        )
-                        Spacer(Modifier.width(4.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
-                            "$streak day${if (streak == 1) "" else "s"}",
-                            color = CyberColors.Amber,
-                            fontSize = 12.sp
+                            "$doneTopics / $totalTopics topics ($overallPct%)",
+                            color = cs.onBackground,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Default.LocalFireDepartment,
+                                contentDescription = null,
+                                tint = cs.secondary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                "$streak day${if (streak == 1) "" else "s"}",
+                                color = cs.secondary,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(6.dp))
+
+                    LinearProgressIndicator(
+                        progress = { overallPct / 100f },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(if (isM3) 8.dp else 5.dp)
+                            .clip(RoundedCornerShape(if (isM3) 8.dp else 3.dp)),
+                        color = cs.primary,
+                        trackColor = if (isM3) cs.surfaceContainerHighest else cs.outline,
+                    )
+
+                    if (statusMsg != null) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            statusMsg!!,
+                            color = cs.primary,
+                            fontSize = 11.sp,
+                            modifier = Modifier.clickable { statusMsg = null }
                         )
                     }
-                }
-
-                Spacer(Modifier.height(6.dp))
-
-                LinearProgressIndicator(
-                    progress = { overallPct / 100f },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(5.dp)
-                        .clip(RoundedCornerShape(3.dp)),
-                    color = CyberColors.Accent,
-                    trackColor = CyberColors.Border,
-                )
-
-                if (statusMsg != null) {
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        statusMsg!!,
-                        color = CyberColors.Accent,
-                        fontSize = 11.sp,
-                        modifier = Modifier.clickable { statusMsg = null }
-                    )
                 }
             }
 
-            HorizontalDivider(color = CyberColors.Border)
+            HorizontalDivider(color = cs.outline.copy(alpha = if (isM3) 0.35f else 1f))
 
             when (activeTab) {
                 AppTab.ROADMAP -> {
@@ -266,6 +304,7 @@ fun CyberRoadApp(
                         if (nextTopic != null) {
                             item {
                                 NextUpCard(
+                                    uiMode = uiMode,
                                     phase = nextTopic.first,
                                     topic = nextTopic.second,
                                     stepLabel = data.stepLabel(nextTopic.first),
@@ -280,6 +319,7 @@ fun CyberRoadApp(
                         items(phasesToShow, key = { it.id }) { phase ->
                             val isExpanded = focusMode || expandedPhases.contains(phase.id)
                             PhaseCard(
+                                uiMode = uiMode,
                                 phase = phase,
                                 stepLabel = data.stepLabel(phase),
                                 gatePrompt = data.gateText[phase.id],
@@ -318,17 +358,30 @@ fun CyberRoadApp(
 
                         if (!focusMode) {
                             item {
-                                OutlinedButton(
-                                    onClick = { showOptional = !showOptional },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    border = BorderStroke(1.dp, CyberColors.Border)
-                                ) {
-                                    Text(
-                                        if (showOptional) "Hide Optional Tracks (${data.optionalOrder.size})"
-                                        else "Show Optional Tracks (${data.optionalOrder.size})",
-                                        color = CyberColors.Accent,
-                                        fontSize = 12.sp
-                                    )
+                                if (isM3) {
+                                    FilledTonalButton(
+                                        onClick = { showOptional = !showOptional },
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text(
+                                            if (showOptional) "Hide Optional Tracks (${data.optionalOrder.size})"
+                                            else "Show Optional Tracks (${data.optionalOrder.size})"
+                                        )
+                                    }
+                                } else {
+                                    OutlinedButton(
+                                        onClick = { showOptional = !showOptional },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(6.dp),
+                                        border = BorderStroke(1.dp, cs.outline)
+                                    ) {
+                                        Text(
+                                            if (showOptional) "Hide Optional Tracks (${data.optionalOrder.size})"
+                                            else "Show Optional Tracks (${data.optionalOrder.size})",
+                                            color = cs.primary,
+                                            fontSize = 12.sp
+                                        )
+                                    }
                                 }
                             }
 
@@ -336,6 +389,7 @@ fun CyberRoadApp(
                                 val optPhases = data.optionalOrder.mapNotNull { data.phaseById(it) }
                                 items(optPhases, key = { it.id }) { phase ->
                                     PhaseCard(
+                                        uiMode = uiMode,
                                         phase = phase,
                                         stepLabel = data.stepLabel(phase),
                                         gatePrompt = null,
@@ -372,6 +426,7 @@ fun CyberRoadApp(
 
                 AppTab.TRACKERS -> {
                     TrackersScreen(
+                        uiMode = uiMode,
                         data = data,
                         state = state,
                         onChangeProof = { id, delta ->
@@ -404,6 +459,8 @@ fun CyberRoadApp(
 
                 AppTab.NOSQL_LOG -> {
                     LogAndNoSqlScreen(
+                        uiMode = uiMode,
+                        onUiModeChange = { switchUiMode(it) },
                         state = state,
                         today = today,
                         onAddLog = { text ->
@@ -447,34 +504,64 @@ fun CyberRoadApp(
 }
 
 @Composable
+private fun AdaptiveCard(
+    uiMode: UiMode,
+    highlighted: Boolean = false,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val cs = MaterialTheme.colorScheme
+    if (uiMode == UiMode.MATERIAL3) {
+        ElevatedCard(
+            modifier = modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.elevatedCardColors(
+                containerColor = if (highlighted) cs.primaryContainer.copy(alpha = 0.35f) else cs.surfaceContainerLow
+            ),
+            elevation = CardDefaults.elevatedCardElevation(defaultElevation = if (highlighted) 4.dp else 2.dp),
+            content = content
+        )
+    } else {
+        Surface(
+            color = if (highlighted) Color(0xFF0F2013) else cs.surface,
+            shape = RoundedCornerShape(8.dp),
+            border = BorderStroke(1.dp, if (highlighted) CyberColors.BorderActive else cs.outline),
+            modifier = modifier.fillMaxWidth()
+        ) {
+            Column(content = content)
+        }
+    }
+}
+
+@Composable
 private fun NextUpCard(
+    uiMode: UiMode,
     phase: Phase,
     topic: Topic,
     stepLabel: String,
     onOpen: () -> Unit,
     onOpenUrl: (String) -> Unit
 ) {
-    Surface(
-        color = Color(0xFF0F2013),
-        shape = RoundedCornerShape(8.dp),
-        border = BorderStroke(1.dp, CyberColors.BorderActive),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onOpen)
+    val cs = MaterialTheme.colorScheme
+    AdaptiveCard(
+        uiMode = uiMode,
+        highlighted = true,
+        modifier = Modifier.clickable(onClick = onOpen)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Text(
                 "NEXT UP · $stepLabel",
-                color = CyberColors.Accent,
+                color = cs.primary,
                 fontSize = 11.sp,
-                letterSpacing = 1.sp
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = if (uiMode == UiMode.ORIGINAL) 1.sp else 0.4.sp
             )
             Spacer(Modifier.height(4.dp))
-            Text(topic.title, color = CyberColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Text(topic.title, color = cs.onBackground, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             Spacer(Modifier.height(6.dp))
             Text(
                 "Open: ${topic.resourceLabel} ↗",
-                color = CyberColors.Accent,
+                color = cs.primary,
                 fontSize = 12.sp,
                 modifier = Modifier.clickable { onOpenUrl(topic.url) }
             )
@@ -484,6 +571,7 @@ private fun NextUpCard(
 
 @Composable
 private fun PhaseCard(
+    uiMode: UiMode,
     phase: Phase,
     stepLabel: String,
     gatePrompt: String?,
@@ -499,16 +587,13 @@ private fun PhaseCard(
     onUpdateGate: (String) -> Unit,
     onOpenUrl: (String) -> Unit
 ) {
+    val cs = MaterialTheme.colorScheme
+    val isM3 = uiMode == UiMode.MATERIAL3
     val live = phase.topics.filter { !it.hidden }
     val done = live.count { checked["${phase.id}-${it.originalIndex}"] == true }
     val gatePassed = Regex("^https?://\\S+$").matches(gateValue.trim())
 
-    Surface(
-        color = CyberColors.Surface,
-        shape = RoundedCornerShape(8.dp),
-        border = BorderStroke(1.dp, if (isExpanded) CyberColors.BorderActive else CyberColors.Border),
-        modifier = Modifier.fillMaxWidth()
-    ) {
+    AdaptiveCard(uiMode = uiMode, highlighted = isExpanded && !isM3) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(
                 modifier = Modifier
@@ -519,36 +604,36 @@ private fun PhaseCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stepLabel, color = CyberColors.Accent, fontSize = 11.sp, letterSpacing = 1.sp)
+                        Text(stepLabel, color = cs.primary, fontSize = 11.sp, letterSpacing = if (isM3) 0.4.sp else 1.sp)
                         if (gatePassed) {
                             Spacer(Modifier.width(8.dp))
-                            Text("GATE PASSED", color = CyberColors.Accent, fontSize = 10.sp)
+                            Text("GATE PASSED", color = cs.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                     Spacer(Modifier.height(2.dp))
-                    Text(phase.title, color = CyberColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Text(phase.tagline, color = CyberColors.TextDim, fontSize = 12.sp)
+                    Text(phase.title, color = cs.onBackground, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(phase.tagline, color = cs.onSurfaceVariant, fontSize = 12.sp)
                 }
                 Spacer(Modifier.width(8.dp))
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("$done/${live.size}", color = CyberColors.Amber, fontSize = 12.sp)
+                    Text("$done/${live.size}", color = cs.secondary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                     Icon(
                         if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                         contentDescription = null,
-                        tint = CyberColors.TextMuted
+                        tint = cs.onSurfaceVariant
                     )
                 }
             }
 
             if (isExpanded) {
                 Spacer(Modifier.height(10.dp))
-                HorizontalDivider(color = CyberColors.Border)
+                HorizontalDivider(color = cs.outline.copy(alpha = if (isM3) 0.3f else 1f))
 
                 phase.video?.let { v ->
                     Spacer(Modifier.height(8.dp))
                     Text(
                         "▶ Video: ${v.title}",
-                        color = CyberColors.Accent,
+                        color = cs.primary,
                         fontSize = 12.sp,
                         modifier = Modifier.clickable { onOpenUrl(v.url) }
                     )
@@ -559,7 +644,7 @@ private fun PhaseCard(
                     phase.books.forEach { b ->
                         Text(
                             "📖 ${b.title} — ${b.author}" + if (b.note.isNotBlank()) " (${b.note})" else "",
-                            color = CyberColors.TextMuted,
+                            color = cs.onSurfaceVariant,
                             fontSize = 11.sp
                         )
                     }
@@ -574,7 +659,7 @@ private fun PhaseCard(
                         Spacer(Modifier.height(8.dp))
                         Text(
                             topic.subGroup,
-                            color = CyberColors.Accent,
+                            color = cs.primary,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -589,7 +674,7 @@ private fun PhaseCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 4.dp)
-                            .clip(RoundedCornerShape(6.dp))
+                            .clip(RoundedCornerShape(if (isM3) 12.dp else 6.dp))
                             .clickable { onToggleTopic(topic.originalIndex) }
                             .padding(6.dp)
                     ) {
@@ -597,20 +682,20 @@ private fun PhaseCard(
                             Icon(
                                 if (isChecked) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
                                 contentDescription = null,
-                                tint = if (isChecked) CyberColors.Accent else CyberColors.TextDim,
+                                tint = if (isChecked) cs.primary else cs.onSurfaceVariant.copy(alpha = 0.6f),
                                 modifier = Modifier.size(18.dp).padding(top = 2.dp)
                             )
                             Spacer(Modifier.width(8.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     topic.title,
-                                    color = if (isChecked) CyberColors.TextDim else CyberColors.TextBody,
+                                    color = if (isChecked) cs.onSurfaceVariant else cs.onSurface,
                                     fontSize = 13.sp,
                                     textDecoration = if (isChecked) TextDecoration.LineThrough else TextDecoration.None
                                 )
                                 topic.depth?.let { dep ->
                                     Spacer(Modifier.height(2.dp))
-                                    Text(dep, color = CyberColors.TextDim, fontSize = 11.sp)
+                                    Text(dep, color = cs.onSurfaceVariant.copy(alpha = 0.8f), fontSize = 11.sp)
                                 }
                                 Spacer(Modifier.height(4.dp))
                                 Row(
@@ -619,7 +704,7 @@ private fun PhaseCard(
                                 ) {
                                     Text(
                                         "${topic.resourceLabel} ↗",
-                                        color = CyberColors.Accent,
+                                        color = cs.primary,
                                         fontSize = 11.sp,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
@@ -629,12 +714,12 @@ private fun PhaseCard(
                                     )
                                     Text(
                                         "D${topic.difficulty}",
-                                        color = CyberColors.Amber,
+                                        color = cs.secondary,
                                         fontSize = 10.sp
                                     )
                                     Text(
                                         if (noteText.isNotEmpty()) "note*" else "+note",
-                                        color = if (noteText.isNotEmpty()) CyberColors.Amber else CyberColors.TextDim,
+                                        color = if (noteText.isNotEmpty()) cs.secondary else cs.onSurfaceVariant,
                                         fontSize = 11.sp,
                                         modifier = Modifier.clickable { onToggleNote(key) }
                                     )
@@ -645,7 +730,7 @@ private fun PhaseCard(
                                     topic.more.forEach { m ->
                                         Text(
                                             "  • ${m.label} ↗",
-                                            color = CyberColors.Accent.copy(alpha = 0.85f),
+                                            color = cs.primary.copy(alpha = 0.85f),
                                             fontSize = 11.sp,
                                             modifier = Modifier.clickable { onOpenUrl(m.url) }
                                         )
@@ -659,9 +744,10 @@ private fun PhaseCard(
                             OutlinedTextField(
                                 value = noteText,
                                 onValueChange = { onUpdateNote(key, it) },
-                                placeholder = { Text("Write a quick note...", fontSize = 12.sp, color = CyberColors.TextDim) },
+                                placeholder = { Text("Write a quick note...", fontSize = 12.sp) },
+                                shape = RoundedCornerShape(if (isM3) 12.dp else 4.dp),
                                 modifier = Modifier.fillMaxWidth(),
-                                textStyle = LocalTextStyle.current.copy(fontSize = 12.sp, color = CyberColors.TextBody)
+                                textStyle = LocalTextStyle.current.copy(fontSize = 12.sp, color = cs.onSurface)
                             )
                         }
                     }
@@ -669,29 +755,30 @@ private fun PhaseCard(
 
                 if (!phase.optional && gatePrompt != null) {
                     Spacer(Modifier.height(10.dp))
-                    HorizontalDivider(color = CyberColors.Border)
+                    HorizontalDivider(color = cs.outline.copy(alpha = if (isM3) 0.3f else 1f))
                     Spacer(Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("GATE · PROOF LINK", color = CyberColors.Amber, fontSize = 11.sp)
+                        Text("GATE · PROOF LINK", color = cs.secondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                         Text(
                             if (gatePassed) "passed" else "not passed",
-                            color = if (gatePassed) CyberColors.Accent else CyberColors.TextDim,
+                            color = if (gatePassed) cs.primary else cs.onSurfaceVariant,
                             fontSize = 11.sp
                         )
                     }
                     Spacer(Modifier.height(4.dp))
-                    Text("Paste link to $gatePrompt", color = CyberColors.TextDim, fontSize = 11.sp)
+                    Text("Paste link to $gatePrompt", color = cs.onSurfaceVariant, fontSize = 11.sp)
                     Spacer(Modifier.height(6.dp))
                     OutlinedTextField(
                         value = gateValue,
                         onValueChange = onUpdateGate,
-                        placeholder = { Text("https://github.com/you/proof", fontSize = 12.sp, color = CyberColors.TextDim) },
+                        placeholder = { Text("https://github.com/you/proof", fontSize = 12.sp) },
+                        shape = RoundedCornerShape(if (isM3) 12.dp else 4.dp),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        textStyle = LocalTextStyle.current.copy(fontSize = 12.sp, color = CyberColors.TextBody)
+                        textStyle = LocalTextStyle.current.copy(fontSize = 12.sp, color = cs.onSurface)
                     )
                 }
             }
@@ -701,23 +788,28 @@ private fun PhaseCard(
 
 @Composable
 private fun TrackersScreen(
+    uiMode: UiMode,
     data: RoadmapData,
     state: RoadmapState,
     onChangeProof: (String, Int) -> Unit,
     onChangeFunnel: (String, Int) -> Unit,
     onUpdateCgpa: (String) -> Unit
 ) {
+    val cs = MaterialTheme.colorScheme
+    val isM3 = uiMode == UiMode.MATERIAL3
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Text("PROOF OF WORK", color = CyberColors.Accent, fontSize = 12.sp, letterSpacing = 1.sp)
+            Text("PROOF OF WORK", color = cs.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         }
         items(data.proofItems, key = { it.id }) { item ->
             val count = state.proof[item.id] ?: 0
             CounterRow(
+                uiMode = uiMode,
                 label = item.label,
                 hint = item.hint,
                 valueText = "$count/${item.target}",
@@ -729,12 +821,13 @@ private fun TrackersScreen(
 
         item {
             Spacer(Modifier.height(8.dp))
-            Text("JOB FUNNEL", color = CyberColors.Accent, fontSize = 12.sp, letterSpacing = 1.sp)
+            Text("JOB FUNNEL", color = cs.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         }
         items(data.funnelItems, key = { it.id }) { item ->
             val count = state.funnel[item.id] ?: 0
             val text = if (item.target != null) "$count/${item.target}" else "$count"
             CounterRow(
+                uiMode = uiMode,
                 label = item.label,
                 hint = item.hint,
                 valueText = text,
@@ -745,22 +838,18 @@ private fun TrackersScreen(
         }
 
         item {
-            Surface(
-                color = CyberColors.Surface,
-                shape = RoundedCornerShape(8.dp),
-                border = BorderStroke(1.dp, CyberColors.Border),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(12.dp)) {
-                    Text("CURRENT CGPA", color = CyberColors.TextMuted, fontSize = 11.sp)
+            AdaptiveCard(uiMode = uiMode) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Text("CURRENT CGPA", color = cs.onSurfaceVariant, fontSize = 11.sp)
                     Spacer(Modifier.height(6.dp))
                     OutlinedTextField(
                         value = state.cgpa,
                         onValueChange = onUpdateCgpa,
-                        placeholder = { Text("e.g. 8.2", fontSize = 12.sp, color = CyberColors.TextDim) },
+                        placeholder = { Text("e.g. 8.2", fontSize = 12.sp) },
+                        shape = RoundedCornerShape(if (isM3) 12.dp else 4.dp),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        textStyle = LocalTextStyle.current.copy(fontSize = 13.sp, color = CyberColors.TextBody)
+                        textStyle = LocalTextStyle.current.copy(fontSize = 13.sp, color = cs.onSurface)
                     )
                 }
             }
@@ -770,6 +859,7 @@ private fun TrackersScreen(
 
 @Composable
 private fun CounterRow(
+    uiMode: UiMode,
     label: String,
     hint: String,
     valueText: String,
@@ -777,21 +867,19 @@ private fun CounterRow(
     onDec: () -> Unit,
     onInc: () -> Unit
 ) {
-    Surface(
-        color = CyberColors.Surface,
-        shape = RoundedCornerShape(8.dp),
-        border = BorderStroke(1.dp, CyberColors.Border),
-        modifier = Modifier.fillMaxWidth()
-    ) {
+    val cs = MaterialTheme.colorScheme
+    val isM3 = uiMode == UiMode.MATERIAL3
+
+    AdaptiveCard(uiMode = uiMode) {
         Row(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(label, color = if (met) CyberColors.Accent else CyberColors.TextBody, fontSize = 13.sp)
+                Text(label, color = if (met) cs.primary else cs.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 if (hint.isNotBlank()) {
-                    Text(hint, color = CyberColors.TextDim, fontSize = 11.sp)
+                    Text(hint, color = cs.onSurfaceVariant, fontSize = 11.sp)
                 }
             }
             Spacer(Modifier.width(8.dp))
@@ -799,16 +887,18 @@ private fun CounterRow(
                 OutlinedButton(
                     onClick = onDec,
                     contentPadding = PaddingValues(0.dp),
-                    modifier = Modifier.size(30.dp),
-                    border = BorderStroke(1.dp, CyberColors.Border)
-                ) { Text("-", color = CyberColors.TextMuted) }
-                Text(valueText, color = CyberColors.TextPrimary, fontSize = 12.sp)
+                    shape = RoundedCornerShape(if (isM3) 12.dp else 4.dp),
+                    modifier = Modifier.size(32.dp),
+                    border = BorderStroke(1.dp, cs.outline)
+                ) { Text("-", color = cs.onSurfaceVariant) }
+                Text(valueText, color = cs.onBackground, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 OutlinedButton(
                     onClick = onInc,
                     contentPadding = PaddingValues(0.dp),
-                    modifier = Modifier.size(30.dp),
-                    border = BorderStroke(1.dp, CyberColors.BorderActive)
-                ) { Text("+", color = CyberColors.Accent) }
+                    shape = RoundedCornerShape(if (isM3) 12.dp else 4.dp),
+                    modifier = Modifier.size(32.dp),
+                    border = BorderStroke(1.dp, cs.primary)
+                ) { Text("+", color = cs.primary) }
             }
         }
     }
@@ -816,6 +906,8 @@ private fun CounterRow(
 
 @Composable
 private fun LogAndNoSqlScreen(
+    uiMode: UiMode,
+    onUiModeChange: (UiMode) -> Unit,
     state: RoadmapState,
     today: String,
     onAddLog: (String) -> Unit,
@@ -825,6 +917,8 @@ private fun LogAndNoSqlScreen(
     onBackupJson: () -> Unit,
     onImportJson: () -> Unit
 ) {
+    val cs = MaterialTheme.colorScheme
+    val isM3 = uiMode == UiMode.MATERIAL3
     var logDraft by remember { mutableStateOf("") }
     var customCat by remember { mutableStateOf("ctf") }
     var customTitle by remember { mutableStateOf("") }
@@ -836,53 +930,65 @@ private fun LogAndNoSqlScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Surface(
-                color = CyberColors.Surface,
-                shape = RoundedCornerShape(8.dp),
-                border = BorderStroke(1.dp, CyberColors.Border),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(12.dp)) {
-                    Text("UNIFIED RUST NoSQL (redb)", color = CyberColors.Accent, fontSize = 11.sp, letterSpacing = 1.sp)
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        "Collections: state (1) · notes (${state.notes.size}) · logs (${state.logEntries.size}) · custom (${state.customRecords.size})",
-                        color = CyberColors.TextMuted,
-                        fontSize = 11.sp
-                    )
-                    Spacer(Modifier.height(8.dp))
+            AdaptiveCard(uiMode = uiMode) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Text("UI APPEARANCE MODE", color = cs.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Spacer(Modifier.height(6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            onClick = onBackupJson,
-                            border = BorderStroke(1.dp, CyberColors.BorderActive),
-                            modifier = Modifier.weight(1f)
-                        ) { Text("Backup JSON", fontSize = 11.sp, color = CyberColors.Accent) }
-                        OutlinedButton(
-                            onClick = onImportJson,
-                            border = BorderStroke(1.dp, CyberColors.Border),
-                            modifier = Modifier.weight(1f)
-                        ) { Text("Restore JSON", fontSize = 11.sp, color = CyberColors.TextMuted) }
+                        UiMode.entries.forEach { mode ->
+                            FilterChip(
+                                selected = uiMode == mode,
+                                onClick = { onUiModeChange(mode) },
+                                label = { Text(mode.label, fontSize = 12.sp) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
                     }
                 }
             }
         }
 
         item {
-            Surface(
-                color = CyberColors.Surface,
-                shape = RoundedCornerShape(8.dp),
-                border = BorderStroke(1.dp, CyberColors.Border),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(12.dp)) {
-                    Text("DAILY LOG · $today", color = CyberColors.Accent, fontSize = 11.sp)
+            AdaptiveCard(uiMode = uiMode) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Text("UNIFIED RUST NoSQL (redb)", color = cs.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "Collections: state (1) · notes (${state.notes.size}) · logs (${state.logEntries.size}) · custom (${state.customRecords.size})",
+                        color = cs.onSurfaceVariant,
+                        fontSize = 11.sp
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = onBackupJson,
+                            shape = RoundedCornerShape(if (isM3) 16.dp else 6.dp),
+                            border = BorderStroke(1.dp, cs.primary),
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Backup JSON", fontSize = 11.sp, color = cs.primary) }
+                        OutlinedButton(
+                            onClick = onImportJson,
+                            shape = RoundedCornerShape(if (isM3) 16.dp else 6.dp),
+                            border = BorderStroke(1.dp, cs.outline),
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Restore JSON", fontSize = 11.sp, color = cs.onSurfaceVariant) }
+                    }
+                }
+            }
+        }
+
+        item {
+            AdaptiveCard(uiMode = uiMode) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Text("DAILY LOG · $today", color = cs.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
                     OutlinedTextField(
                         value = logDraft,
                         onValueChange = { logDraft = it },
-                        placeholder = { Text("What did you ship or learn today?", fontSize = 12.sp, color = CyberColors.TextDim) },
+                        placeholder = { Text("What did you ship or learn today?", fontSize = 12.sp) },
+                        shape = RoundedCornerShape(if (isM3) 12.dp else 4.dp),
                         modifier = Modifier.fillMaxWidth(),
-                        textStyle = LocalTextStyle.current.copy(fontSize = 12.sp, color = CyberColors.TextBody)
+                        textStyle = LocalTextStyle.current.copy(fontSize = 12.sp, color = cs.onSurface)
                     )
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -893,76 +999,70 @@ private fun LogAndNoSqlScreen(
                                     logDraft = ""
                                 }
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Accent, contentColor = CyberColors.Bg)
+                            shape = RoundedCornerShape(if (isM3) 16.dp else 6.dp)
                         ) { Text("Save Log", fontSize = 12.sp) }
                         OutlinedButton(
                             onClick = { onAddLog("Light day, kept the streak") },
-                            border = BorderStroke(1.dp, CyberColors.Border)
-                        ) { Text("Minimum Day", fontSize = 12.sp, color = CyberColors.Amber) }
+                            shape = RoundedCornerShape(if (isM3) 16.dp else 6.dp),
+                            border = BorderStroke(1.dp, cs.outline)
+                        ) { Text("Minimum Day", fontSize = 12.sp, color = cs.secondary) }
                     }
                 }
             }
         }
 
         items(state.logEntries, key = { it.id }) { entry ->
-            Surface(
-                color = CyberColors.SurfaceAlt,
-                shape = RoundedCornerShape(6.dp),
-                border = BorderStroke(1.dp, CyberColors.Border),
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            AdaptiveCard(uiMode = uiMode) {
                 Row(
-                    modifier = Modifier.padding(10.dp),
+                    modifier = Modifier.padding(12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(entry.date, color = CyberColors.Amber, fontSize = 10.sp)
-                        Text(entry.text, color = CyberColors.TextBody, fontSize = 12.sp)
+                        Text(entry.date, color = cs.secondary, fontSize = 10.sp)
+                        Text(entry.text, color = cs.onSurface, fontSize = 12.sp)
                     }
                     IconButton(onClick = { onDeleteLog(entry.id) }, modifier = Modifier.size(28.dp)) {
-                        Icon(Icons.Default.Delete, contentDescription = "Delete", tint = CyberColors.TextDim, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.Delete, contentDescription = "Delete", tint = cs.onSurfaceVariant, modifier = Modifier.size(16.dp))
                     }
                 }
             }
         }
 
         item {
-            Surface(
-                color = CyberColors.Surface,
-                shape = RoundedCornerShape(8.dp),
-                border = BorderStroke(1.dp, CyberColors.Border),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(12.dp)) {
-                    Text("CUSTOM NoSQL DATA STORE", color = CyberColors.Accent, fontSize = 11.sp)
+            AdaptiveCard(uiMode = uiMode) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Text("CUSTOM NoSQL DATA STORE", color = cs.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(4.dp))
-                    Text("Store CTF flags, lab IPs, cert notes, or any extra records.", color = CyberColors.TextDim, fontSize = 11.sp)
+                    Text("Store CTF flags, lab IPs, cert notes, or any extra records.", color = cs.onSurfaceVariant, fontSize = 11.sp)
                     Spacer(Modifier.height(6.dp))
                     OutlinedTextField(
                         value = customCat,
                         onValueChange = { customCat = it },
                         label = { Text("Category (e.g. ctf, lab, cert)", fontSize = 11.sp) },
+                        shape = RoundedCornerShape(if (isM3) 12.dp else 4.dp),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        textStyle = LocalTextStyle.current.copy(fontSize = 12.sp, color = CyberColors.TextBody)
+                        textStyle = LocalTextStyle.current.copy(fontSize = 12.sp, color = cs.onSurface)
                     )
                     Spacer(Modifier.height(6.dp))
                     OutlinedTextField(
                         value = customTitle,
                         onValueChange = { customTitle = it },
                         label = { Text("Title", fontSize = 11.sp) },
+                        shape = RoundedCornerShape(if (isM3) 12.dp else 4.dp),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        textStyle = LocalTextStyle.current.copy(fontSize = 12.sp, color = CyberColors.TextBody)
+                        textStyle = LocalTextStyle.current.copy(fontSize = 12.sp, color = cs.onSurface)
                     )
                     Spacer(Modifier.height(6.dp))
                     OutlinedTextField(
                         value = customPayload,
                         onValueChange = { customPayload = it },
                         label = { Text("Details / JSON / Notes", fontSize = 11.sp) },
+                        shape = RoundedCornerShape(if (isM3) 12.dp else 4.dp),
                         modifier = Modifier.fillMaxWidth(),
-                        textStyle = LocalTextStyle.current.copy(fontSize = 12.sp, color = CyberColors.TextBody)
+                        textStyle = LocalTextStyle.current.copy(fontSize = 12.sp, color = cs.onSurface)
                     )
                     Spacer(Modifier.height(8.dp))
                     Button(
@@ -973,33 +1073,28 @@ private fun LogAndNoSqlScreen(
                                 customPayload = ""
                             }
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = CyberColors.Accent, contentColor = CyberColors.Bg)
+                        shape = RoundedCornerShape(if (isM3) 16.dp else 6.dp)
                     ) { Text("Insert Document", fontSize = 12.sp) }
                 }
             }
         }
 
         items(state.customRecords, key = { it.id }) { rec ->
-            Surface(
-                color = CyberColors.SurfaceAlt,
-                shape = RoundedCornerShape(6.dp),
-                border = BorderStroke(1.dp, CyberColors.Border),
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            AdaptiveCard(uiMode = uiMode) {
                 Row(
-                    modifier = Modifier.padding(10.dp),
+                    modifier = Modifier.padding(12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("[${rec.category}] · ${rec.createdAt}", color = CyberColors.Accent, fontSize = 10.sp)
-                        Text(rec.title, color = CyberColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("[${rec.category}] · ${rec.createdAt}", color = cs.primary, fontSize = 10.sp)
+                        Text(rec.title, color = cs.onBackground, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         if (rec.payload.isNotBlank()) {
-                            Text(rec.payload, color = CyberColors.TextMuted, fontSize = 11.sp)
+                            Text(rec.payload, color = cs.onSurfaceVariant, fontSize = 11.sp)
                         }
                     }
                     IconButton(onClick = { onDeleteCustom(rec.id) }, modifier = Modifier.size(28.dp)) {
-                        Icon(Icons.Default.Delete, contentDescription = "Delete", tint = CyberColors.TextDim, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.Delete, contentDescription = "Delete", tint = cs.onSurfaceVariant, modifier = Modifier.size(16.dp))
                     }
                 }
             }

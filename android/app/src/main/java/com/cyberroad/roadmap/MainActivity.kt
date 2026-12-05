@@ -15,6 +15,7 @@ import com.cyberroad.roadmap.data.RoadmapRepository
 import com.cyberroad.roadmap.data.loadRoadmapData
 import com.cyberroad.roadmap.ui.CyberRoadApp
 import com.cyberroad.roadmap.ui.CyberRoadTheme
+import com.cyberroad.roadmap.ui.UiMode
 import java.io.File
 
 class MainActivity : ComponentActivity() {
@@ -49,10 +50,14 @@ class MainActivity : ComponentActivity() {
         val initialState = repo.loadState()
 
         setContent {
-            CyberRoadTheme {
+            var uiMode by mutableStateOf(UiMode.fromKey(initialState.uiMode))
+
+            CyberRoadTheme(uiMode = uiMode) {
                 CyberRoadApp(
                     data = roadmapData,
                     initialState = initialState,
+                    uiMode = uiMode,
+                    onUiModeChange = { nextMode -> uiMode = nextMode },
                     onSaveCoreState = { repo.saveCoreState(it) },
                     onSaveNote = { key, phaseId, text -> repo.saveNote(key, phaseId, text) },
                     onAddLog = { repo.addLog(it) },
