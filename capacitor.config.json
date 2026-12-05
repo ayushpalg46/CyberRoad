@@ -1,0 +1,8 @@
+{
+  "appId": "com.cyberroad.roadmap",
+  "appName": "CyberRoadmap",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#0a0e0c"
+  }
+}
