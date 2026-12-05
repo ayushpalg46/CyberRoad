@@ -6,10 +6,12 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.FileProvider
+import androidx.core.view.WindowCompat
 import com.cyberroad.roadmap.data.CyberRoadDb
 import com.cyberroad.roadmap.data.RoadmapRepository
 import com.cyberroad.roadmap.data.loadRoadmapData
@@ -23,6 +25,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var db: CyberRoadDb
     private lateinit var repo: RoadmapRepository
     private var statusMessage by mutableStateOf<String?>(null)
+    private var currentUiMode by mutableStateOf(UiMode.ORIGINAL)
 
     private val importLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@registerForActivityResult
@@ -48,16 +51,26 @@ class MainActivity : ComponentActivity() {
 
         val roadmapData = loadRoadmapData(this)
         val initialState = repo.loadState()
+        currentUiMode = UiMode.fromKey(initialState.uiMode)
 
         setContent {
-            var uiMode by mutableStateOf(UiMode.fromKey(initialState.uiMode))
+            LaunchedEffect(currentUiMode) {
+                val isLight = currentUiMode == UiMode.MATERIAL3
+                val controller = WindowCompat.getInsetsController(window, window.decorView)
+                controller.isAppearanceLightStatusBars = isLight
+                controller.isAppearanceLightNavigationBars = isLight
+                @Suppress("DEPRECATION")
+                window.statusBarColor = if (isLight) 0xFFF1F4F9.toInt() else 0xFF0A0E0C.toInt()
+                @Suppress("DEPRECATION")
+                window.navigationBarColor = if (isLight) 0xFFECEFF5.toInt() else 0xFF0A0E0C.toInt()
+            }
 
-            CyberRoadTheme(uiMode = uiMode) {
+            CyberRoadTheme(uiMode = currentUiMode) {
                 CyberRoadApp(
                     data = roadmapData,
                     initialState = initialState,
-                    uiMode = uiMode,
-                    onUiModeChange = { nextMode -> uiMode = nextMode },
+                    uiMode = currentUiMode,
+                    onUiModeChange = { nextMode -> currentUiMode = nextMode },
                     onSaveCoreState = { repo.saveCoreState(it) },
                     onSaveNote = { key, phaseId, text -> repo.saveNote(key, phaseId, text) },
                     onAddLog = { repo.addLog(it) },

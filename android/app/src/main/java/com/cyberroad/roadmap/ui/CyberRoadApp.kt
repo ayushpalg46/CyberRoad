@@ -29,7 +29,6 @@ enum class AppTab(val label: String) {
     NOSQL_LOG("Log & NoSQL")
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CyberRoadApp(
     data: RoadmapData,
@@ -73,6 +72,7 @@ fun CyberRoadApp(
 
     fun switchUiMode(next: UiMode) {
         onUiModeChange(next)
+        statusMsg = "Switched to ${next.label} UI"
         updateState { it.copy(uiMode = next.key) }
     }
 
@@ -252,28 +252,54 @@ fun CyberRoadApp(
 
                     Spacer(Modifier.height(10.dp))
 
-                    // Row 2: Always-visible Segmented UI Mode Switcher
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        UiMode.entries.forEachIndexed { index, mode ->
-                            SegmentedButton(
-                                selected = uiMode == mode,
-                                onClick = { switchUiMode(mode) },
-                                shape = SegmentedButtonDefaults.itemShape(index = index, count = UiMode.entries.size),
-                                icon = {
-                                    SegmentedButtonDefaults.Icon(active = uiMode == mode) {
-                                        Icon(
-                                            if (mode == UiMode.MATERIAL3) Icons.Default.AutoAwesome else Icons.Default.Terminal,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
+                    // Row 2: Always-visible UI Mode Switcher
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        UiMode.entries.forEach { mode ->
+                            val selected = uiMode == mode
+                            if (selected) {
+                                Button(
+                                    onClick = { switchUiMode(mode) },
+                                    modifier = Modifier.weight(1f).height(38.dp),
+                                    shape = RoundedCornerShape(if (isM3) 20.dp else 6.dp),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                ) {
+                                    Icon(
+                                        if (mode == UiMode.MATERIAL3) Icons.Default.AutoAwesome else Icons.Default.Terminal,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        if (mode == UiMode.ORIGINAL) "Original UI" else "Material 3 UI",
+                                        fontSize = 12.sp,
+                                        maxLines = 1
+                                    )
                                 }
-                            ) {
-                                Text(
-                                    if (mode == UiMode.ORIGINAL) "Original UI" else "Material 3 UI",
-                                    fontSize = 12.sp,
-                                    maxLines = 1
-                                )
+                            } else {
+                                OutlinedButton(
+                                    onClick = { switchUiMode(mode) },
+                                    modifier = Modifier.weight(1f).height(38.dp),
+                                    shape = RoundedCornerShape(if (isM3) 20.dp else 6.dp),
+                                    border = BorderStroke(1.dp, cs.outline),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                                ) {
+                                    Icon(
+                                        if (mode == UiMode.MATERIAL3) Icons.Default.AutoAwesome else Icons.Default.Terminal,
+                                        contentDescription = null,
+                                        tint = cs.onSurfaceVariant,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        if (mode == UiMode.ORIGINAL) "Original UI" else "Material 3 UI",
+                                        fontSize = 12.sp,
+                                        color = cs.onSurfaceVariant,
+                                        maxLines = 1
+                                    )
+                                }
                             }
                         }
                     }
