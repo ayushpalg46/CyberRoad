@@ -5,9 +5,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 data class ResourceLink(val label: String, val url: String)
-
 data class Book(val title: String, val author: String, val note: String)
-
 data class Video(val title: String, val url: String)
 
 data class Topic(
@@ -36,18 +34,29 @@ data class Phase(
     val topics: List<Topic>
 )
 
+data class CareerTier(val min: Int, val label: String, val note: String)
+data class IrStage(val label: String, val title: String, val whenText: String, val ids: List<Int>, val roles: String, val focus: String)
+data class TargetCompany(val name: String, val kind: String, val where: String, val route: String, val prepare: String, val caveat: String)
+data class FutureTrend(val trend: String, val evidence: String, val maps: String)
+data class SyllabusRow(val course: String, val src: String, val phases: String, val use: String)
+data class SkillMapItem(val skill: String, val tag: String, val where: String)
 data class ProofItem(val id: String, val label: String, val target: Int, val hint: String)
-
 data class FunnelItem(val id: String, val label: String, val target: Int?, val hint: String)
 
 data class RoadmapData(
     val phases: List<Phase>,
+    val careerTiers: List<CareerTier>,
+    val irLadder: List<IrStage>,
+    val targets: List<TargetCompany>,
+    val futureTrends: List<FutureTrend>,
     val proofItems: List<ProofItem>,
+    val syllabusRows: List<SyllabusRow>,
     val seqOrder: List<Int>,
     val displayOrder: List<Int>,
     val optionalOrder: List<Int>,
     val gateText: Map<Int, String>,
-    val funnelItems: List<FunnelItem>
+    val funnelItems: List<FunnelItem>,
+    val skillsMap: List<SkillMapItem>
 ) {
     fun phaseById(id: Int): Phase? = phases.find { it.id == id }
 
@@ -56,13 +65,17 @@ data class RoadmapData(
         phase.id == 13 -> "TRACK · ${phase.code}"
         else -> "STEP ${seqOrder.indexOf(phase.id) + 1} · ${phase.code}"
     }
+
+    fun currentTier(pct: Int): CareerTier {
+        var tier = careerTiers.first()
+        for (t in careerTiers) {
+            if (pct >= t.min) tier = t
+        }
+        return tier
+    }
 }
 
-data class LogEntry(
-    val id: Long,
-    val date: String,
-    val text: String
-)
+data class LogEntry(val id: Long, val date: String, val text: String)
 
 data class CustomRecord(
     val id: String,
@@ -81,7 +94,6 @@ data class RoadmapState(
     val gates: Map<Int, String> = emptyMap(),
     val funnel: Map<String, Int> = emptyMap(),
     val cgpa: String = "",
-    val uiMode: String = "original",
     val customRecords: List<CustomRecord> = emptyList()
 )
 
@@ -142,10 +154,54 @@ fun loadRoadmapData(context: Context): RoadmapData {
         )
     }
 
+    val tiersArr = root.getJSONArray("CAREER_TIERS")
+    val careerTiers = (0 until tiersArr.length()).map { i ->
+        val o = tiersArr.getJSONObject(i)
+        CareerTier(o.getInt("min"), o.getString("label"), o.getString("note"))
+    }
+
+    val ladderArr = root.getJSONArray("IR_LADDER")
+    val irLadder = (0 until ladderArr.length()).map { i ->
+        val o = ladderArr.getJSONObject(i)
+        IrStage(
+            label = o.getString("label"),
+            title = o.getString("title"),
+            whenText = o.getString("when"),
+            ids = o.optJSONArray("ids")?.toIntList() ?: emptyList(),
+            roles = o.getString("roles"),
+            focus = o.getString("focus")
+        )
+    }
+
+    val targetsArr = root.getJSONArray("TARGETS")
+    val targets = (0 until targetsArr.length()).map { i ->
+        val o = targetsArr.getJSONObject(i)
+        TargetCompany(
+            name = o.getString("name"),
+            kind = o.getString("kind"),
+            where = o.getString("where"),
+            route = o.getString("route"),
+            prepare = o.getString("prepare"),
+            caveat = o.getString("caveat")
+        )
+    }
+
+    val futureArr = root.getJSONArray("FUTURE")
+    val futureTrends = (0 until futureArr.length()).map { i ->
+        val o = futureArr.getJSONObject(i)
+        FutureTrend(o.getString("trend"), o.getString("evidence"), o.getString("maps"))
+    }
+
     val proofArr = root.getJSONArray("PROOF_ITEMS")
     val proofItems = (0 until proofArr.length()).map { i ->
         val o = proofArr.getJSONObject(i)
         ProofItem(o.getString("id"), o.getString("label"), o.getInt("target"), o.optString("hint", ""))
+    }
+
+    val syllabusArr = root.getJSONArray("SYLLABUS_ROWS")
+    val syllabusRows = (0 until syllabusArr.length()).map { i ->
+        val o = syllabusArr.getJSONObject(i)
+        SyllabusRow(o.getString("course"), o.getString("src"), o.getString("phases"), o.getString("use"))
     }
 
     val gateObj = root.getJSONObject("GATE_TEXT")
@@ -165,14 +221,26 @@ fun loadRoadmapData(context: Context): RoadmapData {
         )
     }
 
+    val skillsArr = root.getJSONArray("SKILLS_MAP")
+    val skillsMap = (0 until skillsArr.length()).map { i ->
+        val o = skillsArr.getJSONObject(i)
+        SkillMapItem(o.getString("skill"), o.getString("tag"), o.getString("where"))
+    }
+
     return RoadmapData(
         phases = phases,
+        careerTiers = careerTiers,
+        irLadder = irLadder,
+        targets = targets,
+        futureTrends = futureTrends,
         proofItems = proofItems,
+        syllabusRows = syllabusRows,
         seqOrder = root.getJSONArray("SEQ").toIntList(),
         displayOrder = root.getJSONArray("DISPLAY_ORDER").toIntList(),
         optionalOrder = root.getJSONArray("OPTIONAL_ORDER").toIntList(),
         gateText = gateText,
-        funnelItems = funnelItems
+        funnelItems = funnelItems,
+        skillsMap = skillsMap
     )
 }
 

@@ -523,6 +523,26 @@
           ],
           "sub": "A · Shell fluency and text processing",
           "dep": "Done when: you know which shell your scripts target and what breaks when you move a bash script to dash or PowerShell."
+        },
+        {
+          "t": "Windows internals and administration — processes and services, registry, users and groups, NTFS and share permissions, Group Policy, Sysinternals tools, built-in logging",
+          "r": "Microsoft Learn: Sysinternals",
+          "u": "https://learn.microsoft.com/en-us/sysinternals/",
+          "d": 3,
+          "free": "free",
+          "more": [
+            {
+              "r": "Microsoft Learn: Windows security",
+              "u": "https://learn.microsoft.com/en-us/windows/security/"
+            },
+            {
+              "r": "PowerShell documentation",
+              "u": "https://learn.microsoft.com/en-us/powershell/"
+            }
+          ],
+          "sub": "C · Windows, macOS, hardening and OS internals",
+          "ar": true,
+          "dep": "Done when: on a lab Windows machine you can list running processes and their parents with Sysinternals, find an autorun entry in the registry, read a file's NTFS permissions, and find the event log entry for a failed logon."
         }
       ]
     },
@@ -1010,6 +1030,10 @@
             {
               "r": "CIS Controls",
               "u": "https://www.cisecurity.org/controls"
+            },
+            {
+              "r": "ISO/IEC 27001 overview",
+              "u": "https://www.iso.org/standard/27001"
             }
           ],
           "sub": "C · Frameworks, standards and risk",
@@ -1135,6 +1159,25 @@
           ],
           "sub": "C · Frameworks, standards and risk",
           "dep": "Done when: you can explain perimeter, DMZ and segmentation, what a sandbox and a honeypot are for, and why a container is not the same security boundary as a virtual machine."
+        },
+        {
+          "t": "Privacy and data-protection law — GDPR principles, data subject rights, breach notification, and how they compare with India's DPDP Act",
+          "r": "GDPR full text (gdpr-info.eu)",
+          "u": "https://gdpr-info.eu/",
+          "d": 2,
+          "free": "free",
+          "more": [
+            {
+              "r": "India Code (official statutes)",
+              "u": "https://www.indiacode.nic.in/"
+            },
+            {
+              "r": "ICO guide to UK GDPR",
+              "u": "https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/"
+            }
+          ],
+          "sub": "C · Frameworks, standards and risk",
+          "dep": "Done when: you can explain GDPR's main principles, what counts as a personal data breach and the notification deadline, and name one difference from the DPDP Act."
         }
       ]
     },
@@ -1622,6 +1665,29 @@
           ],
           "sub": "B · Exploitation and privilege escalation",
           "dep": "Done when: you can use Metasploit against a lab machine you own, explain modules, payloads and sessions, and say what the activity would look like in network and host logs. Lab only."
+        },
+        {
+          "t": "Vulnerability scanning hands-on — OpenVAS/Greenbone or Nessus Essentials, Nuclei, and triage by CVSS and exploitability",
+          "r": "Greenbone Community Edition documentation",
+          "u": "https://greenbone.github.io/docs/latest/",
+          "d": 2,
+          "free": "free",
+          "more": [
+            {
+              "r": "Tenable Nessus Essentials",
+              "u": "https://www.tenable.com/products/nessus/nessus-essentials"
+            },
+            {
+              "r": "CISA Known Exploited Vulnerabilities",
+              "u": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+            },
+            {
+              "r": "Nuclei (GitHub)",
+              "u": "https://github.com/projectdiscovery/nuclei"
+            }
+          ],
+          "sub": "A · Rules, law and reconnaissance",
+          "dep": "Done when: you have scanned a lab machine you own, ranked the findings by severity and known exploitation, and written the top three fixes. Scan only systems you own or have written permission to scan."
         }
       ]
     },
@@ -1725,6 +1791,10 @@
       "code": "P09",
       "title": "Security Scripting",
       "tagline": "Stop using other people's tools only — start building your own.",
+      "subs": [
+        "A · Scripting for security and automation",
+        "B · APIs, pipelines and secure development"
+      ],
       "video": {
         "title": "Full Ethical Hacking Course — freeCodeCamp (Python + port scanner sections)",
         "url": "https://www.youtube.com/playlist?list=PLSPQu-Cm6qEl_bCvGB0cYK6Ejrb0bT-R6"
@@ -1754,6 +1824,7 @@
             }
           ],
           "ar": true,
+          "sub": "A · Scripting for security and automation",
           "dep": "Done when: you can open a socket and send/receive data without copying a snippet from Stack Overflow."
         },
         {
@@ -1768,6 +1839,7 @@
               "u": "https://docs.python.org/3/howto/sockets.html"
             }
           ],
+          "sub": "A · Scripting for security and automation",
           "dep": "Done when: your scanner correctly identifies open ports on a box you control, no external library doing the heavy lifting."
         },
         {
@@ -1787,6 +1859,7 @@
             }
           ],
           "ar": true,
+          "sub": "A · Scripting for security and automation",
           "dep": "Done when: it parses a real log file and outputs something a human would actually want to read."
         },
         {
@@ -1801,6 +1874,7 @@
               "u": "https://owasp.org/www-project-api-security/"
             }
           ],
+          "sub": "B · APIs, pipelines and secure development",
           "dep": "Done when: you can find one broken access control issue in a lab API without a walkthrough."
         },
         {
@@ -1816,6 +1890,7 @@
             }
           ],
           "ar": true,
+          "sub": "A · Scripting for security and automation",
           "dep": "Done when: you can write a 10-line PowerShell script cold, no lookup needed for basic syntax."
         },
         {
@@ -1830,6 +1905,7 @@
               "u": "https://docs.ansible.com/"
             }
           ],
+          "sub": "B · APIs, pipelines and secure development",
           "dep": "Done when: a GitHub Actions workflow runs a security check (a linter or dependency scan) on every push to one of your repos, and one VM setup is automated with an Ansible playbook. Cisco's 2025 new-grad security posting lists CI/CD and configuration management."
         },
         {
@@ -1844,6 +1920,7 @@
               "u": "https://cheatsheetseries.owasp.org/"
             }
           ],
+          "sub": "B · APIs, pipelines and secure development",
           "dep": "Done when: you can review a 50-line function, flag 3 security issues (unvalidated input, a hard-coded secret, unsafe SQL or command construction) and say where in the SDLC you'd catch each. This is the security layer on top of a Software Engineering course, and Mumbai University lists Application Security and Secure Coding Principles in Semester VI."
         },
         {
@@ -1862,7 +1939,59 @@
               "u": "https://www.learncpp.com/"
             }
           ],
+          "sub": "A · Scripting for security and automation",
           "dep": "Done when: you can read a 50-line program in each language and say what it does and where it could be unsafe (buffer handling in C++, unsanitized input in JavaScript, shared state in Go)."
+        },
+        {
+          "t": "Automating defender and recon tasks — IOC enrichment through APIs, bulk DNS and WHOIS lookups, report generation, scheduled PowerShell checks",
+          "r": "Python Requests documentation",
+          "u": "https://requests.readthedocs.io/",
+          "d": 2,
+          "free": "free",
+          "more": [
+            {
+              "r": "VirusTotal API documentation",
+              "u": "https://docs.virustotal.com/"
+            },
+            {
+              "r": "AbuseIPDB API documentation",
+              "u": "https://docs.abuseipdb.com/"
+            },
+            {
+              "r": "PowerShell documentation",
+              "u": "https://learn.microsoft.com/en-us/powershell/"
+            }
+          ],
+          "sub": "A · Scripting for security and automation",
+          "ar": true,
+          "dep": "Done when: a script reads a list of IP addresses or hashes, looks each one up through a free API, and writes a ranked report you could hand to a teammate. Use only targets you own or public indicators."
+        },
+        {
+          "t": "DevSecOps pipeline — static, dependency, secret and container scanning in CI, and dynamic testing with OWASP ZAP",
+          "r": "OWASP DevSecOps Guideline",
+          "u": "https://owasp.org/www-project-devsecops-guideline/",
+          "d": 3,
+          "free": "free",
+          "more": [
+            {
+              "r": "Semgrep documentation",
+              "u": "https://semgrep.dev/docs/"
+            },
+            {
+              "r": "OWASP ZAP",
+              "u": "https://www.zaproxy.org/"
+            },
+            {
+              "r": "Trivy",
+              "u": "https://trivy.dev/"
+            },
+            {
+              "r": "Gitleaks (GitHub)",
+              "u": "https://github.com/gitleaks/gitleaks"
+            }
+          ],
+          "sub": "B · APIs, pipelines and secure development",
+          "dep": "Done when: one of your repositories runs a static scan, a dependency check, a secret scan and a container scan on every push, and fails the build on a high-severity finding."
         }
       ]
     },
@@ -2461,6 +2590,34 @@
           ],
           "sub": "A · SOC foundations and tooling",
           "dep": "Done when: you can explain NAC, port blocking, Group Policy, DNS sinkholes, ACLs, patching, jump servers and endpoint security, and say which one would have stopped a given attack."
+        },
+        {
+          "t": "Hands-on intrusion detection — run Suricata or Zeek on a lab network, write a rule, and triage the alerts",
+          "r": "Suricata documentation",
+          "u": "https://docs.suricata.io/",
+          "d": 3,
+          "free": "free",
+          "more": [
+            {
+              "r": "Zeek documentation",
+              "u": "https://docs.zeek.org/"
+            },
+            {
+              "r": "Snort documentation",
+              "u": "https://docs.snort.org/"
+            },
+            {
+              "r": "Emerging Threats open rules",
+              "u": "https://rules.emergingthreats.net/"
+            },
+            {
+              "r": "Security Onion docs",
+              "u": "https://docs.securityonion.net/"
+            }
+          ],
+          "sub": "A · SOC foundations and tooling",
+          "ar": true,
+          "dep": "Done when: on a lab network you have replayed a PCAP, written one custom rule that fires on it, and explained one false positive and how you would tune it."
         }
       ]
     },
@@ -2737,6 +2894,33 @@
           ],
           "sub": "A · Certifications and cloud",
           "dep": "Done when: you can sort those services into their service models and name one way each can leak data (public buckets, over-shared links, syncing sensitive files)."
+        },
+        {
+          "t": "Cloud IAM and storage security in practice — AWS IAM, Azure Entra roles, GCP IAM; public buckets, least privilege, audit logging",
+          "r": "AWS IAM User Guide",
+          "u": "https://docs.aws.amazon.com/IAM/latest/UserGuide/",
+          "d": 3,
+          "free": "free",
+          "more": [
+            {
+              "r": "flaws2.cloud",
+              "u": "https://flaws2.cloud/"
+            },
+            {
+              "r": "Azure security documentation",
+              "u": "https://learn.microsoft.com/en-us/azure/security/"
+            },
+            {
+              "r": "Google Cloud security best practices",
+              "u": "https://cloud.google.com/security/best-practices"
+            },
+            {
+              "r": "CloudGoat (GitHub)",
+              "u": "https://github.com/RhinoSecurityLabs/cloudgoat"
+            }
+          ],
+          "sub": "A · Certifications and cloud",
+          "dep": "Done when: in a free-tier account you can find an over-permissive IAM policy, fix it to least privilege, turn on audit logging, and show a storage bucket that is private. Cloud security ranked among the top skill demands in the ISC2 survey I found earlier."
         }
       ]
     },
@@ -3564,6 +3748,634 @@
           "dep": "Done when: you have drafted a contribution guide and a short FAQ for a design system."
         }
       ]
+    },
+    {
+      "id": 19,
+      "code": "XF",
+      "title": "Frontier Security A: Enterprise and Infrastructure",
+      "tagline": "Optional. A 2030–2035 forecast, not a promise. The pay and scarcity claims in the source text are unverified.",
+      "subs": [
+        "1 · Post-quantum cryptography and agility",
+        "2 · Agentic AI and model security",
+        "3 · Non-human identity and ITDR",
+        "4 · Autonomous defense engineering",
+        "5 · OT, ICS and IoT resilience",
+        "6 · Provenance, supply chain and deepfake defense"
+      ],
+      "optional": true,
+      "books": [],
+      "topics": [
+        {
+          "t": "Cryptographic agility — inventory every use of RSA and ECC in code, certificates, VPNs and HSMs, and design systems so algorithms can be swapped without rewriting applications",
+          "r": "NIST Post-Quantum Cryptography project",
+          "u": "https://csrc.nist.gov/projects/post-quantum-cryptography/publications",
+          "d": 3,
+          "free": "free",
+          "more": [
+            {
+              "r": "Open Quantum Safe project",
+              "u": "https://openquantumsafe.org/"
+            },
+            {
+              "r": "liboqs (GitHub)",
+              "u": "https://github.com/open-quantum-safe/liboqs"
+            }
+          ],
+          "sub": "1 · Post-quantum cryptography and agility",
+          "dep": "Done when: you have scanned a small project or your own server for RSA and ECC use and written a migration plan. This builds on the post-quantum topic in P04."
+        },
+        {
+          "t": "Hybrid key exchange and the NIST algorithms — ML-KEM and ML-DSA in practice",
+          "r": "Open Quantum Safe project",
+          "u": "https://openquantumsafe.org/",
+          "d": 3,
+          "free": "free",
+          "more": [
+            {
+              "r": "NIST FIPS 203 (ML-KEM)",
+              "u": "https://csrc.nist.gov/pubs/fips/203/final"
+            },
+            {
+              "r": "NIST FIPS 204 (ML-DSA)",
+              "u": "https://csrc.nist.gov/pubs/fips/204/final"
+            }
+          ],
+          "sub": "1 · Post-quantum cryptography and agility",
+          "dep": "Done when: you have run a hybrid post-quantum key exchange in a lab and can explain why hybrid schemes are used during the transition."
+        },
+        {
+          "t": "AI red teaming — indirect prompt injection, training-data poisoning, model inversion, jailbreaks",
+          "r": "PortSwigger: Web LLM attacks",
+          "u": "https://portswigger.net/web-security/llm-attacks",
+          "d": 3,
+          "free": "free",
+          "more": [
+            {
+              "r": "MITRE ATLAS",
+              "u": "https://atlas.mitre.org/"
+            },
+            {
+              "r": "Gandalf by Lakera",
+              "u": "https://gandalf.lakera.ai/"
+            },
+            {
+              "r": "garak (GitHub)",
+              "u": "https://github.com/NVIDIA/garak"
+            },
+            {
+              "r": "PyRIT (GitHub)",
+              "u": "https://github.com/Azure/PyRIT"
+            }
+          ],
+          "sub": "2 · Agentic AI and model security",
+          "dep": "Done when: you have broken a deliberately vulnerable LLM app in a lab with a prompt injection, written up the attack chain, and mapped it to MITRE ATLAS."
+        },
+        {
+          "t": "Agentic runtime guardrails — execution boundaries, privilege separation, human approval for risky tool calls, MCP and multi-agent workflows",
+          "r": "Model Context Protocol documentation",
+          "u": "https://modelcontextprotocol.io/",
+          "d": 3,
+          "free": "free",
+          "more": [
+            {
+              "r": "OWASP Top 10 for Agentic Applications 2026",
+              "u": "https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026"
+            }
+          ],
+          "sub": "2 · Agentic AI and model security",
+          "dep": "Done when: you can design an agent that can only call an allow-list of tools with least-privilege credentials and a human approval step for risky actions, and explain what happens when its prompt is hijacked."
+        },
+        {
+          "t": "Privacy-enhancing technologies — confidential computing, federated learning, homomorphic encryption",
+          "r": "Confidential Computing Consortium",
+          "u": "https://confidentialcomputing.io/",
+          "d": 3,
+          "free": "free",
+          "more": [
+            {
+              "r": "Flower (federated learning)",
+              "u": "https://flower.ai/"
+            },
+            {
+              "r": "Microsoft SEAL (GitHub)",
+              "u": "https://github.com/microsoft/SEAL"
+            }
+          ],
+          "sub": "2 · Agentic AI and model security",
+          "dep": "Done when: you can explain, with one example each, what confidential computing, federated learning and homomorphic encryption protect and what each costs in performance."
+        },
+        {
+          "t": "Non-human identity governance — service accounts, API keys, OAuth apps and consent scopes, workload identity, short-lived credentials",
+          "r": "OWASP Non-Human Identities Top 10",
+          "u": "https://owasp.org/www-project-non-human-identities-top-10/",
+          "d": 3,
+          "free": "free",
+          "more": [
+            {
+              "r": "SPIFFE",
+              "u": "https://spiffe.io/"
+            },
+            {
+              "r": "Microsoft Entra workload identities",
+              "u": "https://learn.microsoft.com/en-us/entra/workload-id/"
+            },
+            {
+              "r": "RFC 9700: OAuth 2.0 security best current practice",
+              "u": "https://datatracker.ietf.org/doc/html/rfc9700"
+            }
+          ],
+          "sub": "3 · Non-human identity and ITDR",
+          "dep": "Done when: you have inventoried every service account, token and OAuth app in a lab environment and replaced one long-lived key with a short-lived credential."
+        },
+        {
+          "t": "Identity threat detection and response (ITDR) — token theft, session hijacking, anomalous token use, privilege escalation, behavioral baselines",
+          "r": "MITRE ATT&CK: Steal Application Access Token (T1528)",
+          "u": "https://attack.mitre.org/techniques/T1528/",
+          "d": 3,
+          "free": "free",
+          "more": [
+            {
+              "r": "MITRE ATT&CK: Valid Accounts (T1078)",
+              "u": "https://attack.mitre.org/techniques/T1078/"
+            }
+          ],
+          "sub": "3 · Non-human identity and ITDR",
+          "dep": "Done when: you can write three detection ideas for stolen-token abuse (impossible travel, a new device with an old token, abnormal API volume), test one against sample logs, and explain its false-positive risk."
+        },
+        {
+          "t": "Detection-as-code — version-controlled detections, CI/CD tests that replay attacks, rollback of noisy rules",
+          "r": "Sigma documentation",
+          "u": "https://sigmahq.io/",
+          "d": 3,
+          "free": "free",
+          "more": [
+            {
+              "r": "pySigma (GitHub)",
+              "u": "https://github.com/SigmaHQ/pySigma"
+            },
+            {
+              "r": "Atomic Red Team (GitHub)",
+              "u": "https://github.com/redcanaryco/atomic-red-team"
+            },
+            {
+              "r": "GitHub Actions documentation",
+              "u": "https://docs.github.com/en/actions"
+            }
+          ],
+          "sub": "4 · Autonomous defense engineering",
+          "dep": "Done when: your detections live in a repository, a pipeline runs them against test logs on every change, and you can explain how you would roll back a noisy rule."
+        },
+        {
+          "t": "Automated response (SOAR) — playbooks that enrich an alert, isolate a workload, disable an account and open a ticket, with human approval gates",
+          "r": "Shuffle (open-source SOAR)",
+          "u": "https://shuffler.io/",
+          "d": 2,
+          "free": "free",
+          "more": [
+            {
+              "r": "Shuffle (GitHub)",
+              "u": "https://github.com/Shuffle/Shuffle"
+            }
+          ],
+          "sub": "4 · Autonomous defense engineering",
+          "dep": "Done when: you have built one playbook that enriches an alert, contains a lab host and requires approval before any destructive step."
+        },
+        {
+          "t": "eBPF and memory-safe systems programming for security agents — kernel telemetry, packet inspection, Rust",
+          "r": "ebpf.io",
+          "u": "https://ebpf.io/",
+          "d": 3,
+          "free": "free",
+          "more": [
+            {
+              "r": "Aya: eBPF in Rust",
+              "u": "https://aya-rs.dev/"
+            },
+            {
+              "r": "Falco runtime security",
+              "u": "https://falco.org/"
+            },
+            {
+              "r": "The Rust Programming Language",
+              "u": "https://doc.rust-lang.org/book/"
+            }
+          ],
+          "sub": "4 · Autonomous defense engineering",
+          "dep": "Done when: you have run an eBPF program that logs process execution and can explain why memory-safe languages remove a class of bugs from security agents."
+        },
+        {
+          "t": "ICS and SCADA security — Modbus, DNP3, CAN bus, segmenting IT and OT, safety vs security",
+          "r": "MITRE ATT&CK for ICS",
+          "u": "https://attack.mitre.org/matrices/ics/",
+          "d": 3,
+          "free": "free",
+          "more": [
+            {
+              "r": "CISA free ICS training",
+              "u": "https://www.cisa.gov/ics-training-available-through-cisa"
+            },
+            {
+              "r": "OpenPLC project",
+              "u": "https://openplcproject.com/"
+            }
+          ],
+          "sub": "5 · OT, ICS and IoT resilience",
+          "dep": "Done when: you can explain how Modbus works and why it has no authentication, draw an IT/OT boundary with a DMZ, and run a simulated PLC in a lab."
+        },
+        {
+          "t": "Firmware reverse engineering and embedded security — extracting firmware, hardware root of trust, secure boot, edge and 5G/6G devices",
+          "r": "OWASP Firmware Security Testing Methodology",
+          "u": "https://scriptingxss.gitbook.io/firmware-security-testing-methodology/",
+          "d": 3,
+          "free": "free",
+          "more": [
+            {
+              "r": "Ghidra",
+              "u": "https://ghidra-sre.org/"
+            },
+            {
+              "r": "OWASP Internet of Things project",
+              "u": "https://owasp.org/www-project-internet-of-things/"
+            },
+            {
+              "r": "binwalk (GitHub)",
+              "u": "https://github.com/ReFirmLabs/binwalk"
+            }
+          ],
+          "sub": "5 · OT, ICS and IoT resilience",
+          "dep": "Done when: you have extracted and inspected a firmware image from a practice device, and can explain what secure boot and a hardware root of trust protect."
+        },
+        {
+          "t": "Software supply-chain integrity — SBOMs, SLSA build attestation, signed artifacts, dependency verification",
+          "r": "SLSA framework",
+          "u": "https://slsa.dev/",
+          "d": 3,
+          "free": "free",
+          "more": [
+            {
+              "r": "CISA SBOM resources",
+              "u": "https://www.cisa.gov/sbom"
+            },
+            {
+              "r": "CycloneDX",
+              "u": "https://cyclonedx.org/"
+            },
+            {
+              "r": "Sigstore",
+              "u": "https://www.sigstore.dev/"
+            }
+          ],
+          "sub": "6 · Provenance, supply chain and deepfake defense",
+          "dep": "Done when: your project publishes an SBOM, signs its release artifact, and a pipeline fails on a dependency with a known vulnerability."
+        },
+        {
+          "t": "Deepfake defense and content provenance — signed media metadata, hardware-backed attestation, out-of-band verification of executive requests",
+          "r": "C2PA (Coalition for Content Provenance and Authenticity)",
+          "u": "https://c2pa.org/",
+          "d": 2,
+          "free": "free",
+          "sub": "6 · Provenance, supply chain and deepfake defense",
+          "dep": "Done when: you can explain how signed provenance metadata works, and have written a one-page out-of-band verification procedure that would stop a voice-cloned payment request."
+        },
+        {
+          "t": "Automotive and embedded network security — CAN bus, ECUs, OBD-II, the vehicle attack surface",
+          "r": "Car Hacking Village",
+          "u": "https://www.carhackingvillage.com/",
+          "d": 3,
+          "free": "free",
+          "more": [
+            {
+              "r": "SavvyCAN",
+              "u": "https://www.savvycan.com/"
+            },
+            {
+              "r": "can-utils (GitHub)",
+              "u": "https://github.com/linux-can/can-utils"
+            }
+          ],
+          "sub": "5 · OT, ICS and IoT resilience",
+          "dep": "Done when: you can explain why CAN frames carry no authentication, replay a recorded CAN log in a simulator, and list three defenses."
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "code": "XG",
+      "title": "Frontier Security B: Geopolitical and Human-Machine",
+      "tagline": "Optional. A 2030–2035 forecast, not a promise. The pay and scarcity claims in the source text are unverified.",
+      "subs": [
+        "7 · Space, satellite and 6G networks",
+        "8 · Sovereign cloud and confidential computing",
+        "9 · Cyber-resilience and chaos engineering",
+        "10 · Bio-digital, medical and spatial security",
+        "11 · Robotics and drone-swarm defense"
+      ],
+      "optional": true,
+      "books": [],
+      "topics": [
+        {
+          "t": "Space and satellite security — attack frameworks for space systems, satellite command-and-control authentication, ground-station telemetry",
+          "r": "SPARTA (Aerospace Corporation space attack framework)",
+          "u": "https://sparta.aerospace.org/",
+          "d": 3,
+          "free": "free",
+          "more": [
+            {
+              "r": "Hack-A-Sat",
+              "u": "https://hackasat.com/"
+            },
+            {
+              "r": "SatNOGS",
+              "u": "https://satnogs.org/"
+            }
+          ],
+          "sub": "7 · Space, satellite and 6G networks",
+          "dep": "Done when: you can map one public satellite incident to SPARTA techniques and explain how an uplink is authenticated."
+        },
+        {
+          "t": "Software-defined radio and signal security — SDR basics, jamming vs spoofing, GNSS resilience",
+          "r": "PySDR (free textbook)",
+          "u": "https://pysdr.org/",
+          "d": 3,
+          "free": "free",
+          "more": [
+            {
+              "r": "GNU Radio",
+              "u": "https://www.gnuradio.org/"
+            }
+          ],
+          "sub": "7 · Space, satellite and 6G networks",
+          "dep": "Done when: you can receive and decode a signal (or a recorded sample) and explain how jamming and spoofing differ and how a receiver can detect each."
+        },
+        {
+          "t": "Confidential computing and trusted execution environments — AMD SEV, Intel TDX and SGX, remote attestation",
+          "r": "Confidential Computing Consortium",
+          "u": "https://confidentialcomputing.io/",
+          "d": 3,
+          "free": "free",
+          "more": [
+            {
+              "r": "Azure confidential computing documentation",
+              "u": "https://learn.microsoft.com/en-us/azure/confidential-computing/"
+            }
+          ],
+          "sub": "8 · Sovereign cloud and confidential computing",
+          "dep": "Done when: you can explain what a TEE protects, what remote attestation proves, and what a TEE does not protect against."
+        },
+        {
+          "t": "Sovereign cloud and key management — data localization, BYOK and external key management, cross-border data flows, the DPDP Act and the EU AI Act",
+          "r": "AWS KMS documentation",
+          "u": "https://docs.aws.amazon.com/kms/",
+          "d": 2,
+          "free": "free",
+          "more": [
+            {
+              "r": "EU AI Act explorer",
+              "u": "https://artificialintelligenceact.eu/"
+            },
+            {
+              "r": "India Code (official statutes)",
+              "u": "https://www.indiacode.nic.in/"
+            }
+          ],
+          "sub": "8 · Sovereign cloud and confidential computing",
+          "dep": "Done when: you can explain BYOK versus an external key store, and sketch how a bank would keep keys inside its own jurisdiction while using a public cloud."
+        },
+        {
+          "t": "Cyber-resilience and recovery — immutable air-gapped backups, clean-room recovery, minimum viable company, backup integrity verification",
+          "r": "NIST SP 800-184: Guide for Cybersecurity Event Recovery",
+          "u": "https://csrc.nist.gov/pubs/sp/800/184/final",
+          "d": 2,
+          "free": "free",
+          "more": [
+            {
+              "r": "CISA #StopRansomware",
+              "u": "https://www.cisa.gov/stopransomware"
+            }
+          ],
+          "sub": "9 · Cyber-resilience and chaos engineering",
+          "dep": "Done when: you can write a recovery plan for a small organization that names its minimum viable systems, the order to rebuild them, and how backups are verified clean."
+        },
+        {
+          "t": "Chaos engineering and purple-team resilience drills — infrastructure-as-code rebuilds, controlled failure and attack simulation",
+          "r": "Principles of Chaos Engineering",
+          "u": "https://principlesofchaos.org/",
+          "d": 3,
+          "free": "free",
+          "more": [
+            {
+              "r": "Infection Monkey (GitHub)",
+              "u": "https://github.com/guardicore/monkey"
+            }
+          ],
+          "sub": "9 · Cyber-resilience and chaos engineering",
+          "dep": "Done when: you have rebuilt a small lab environment from code after a simulated wipe and written down what was missing."
+        },
+        {
+          "t": "Medical device and wearable security — implants, insulin pumps, low-power wireless (BLE) auditing, regulatory expectations",
+          "r": "FDA: medical device cybersecurity",
+          "u": "https://www.fda.gov/medical-devices/digital-health-center-excellence/cybersecurity",
+          "d": 2,
+          "free": "free",
+          "more": [
+            {
+              "r": "Bluetooth SIG: Bluetooth security",
+              "u": "https://www.bluetooth.com/learn-about-bluetooth/key-attributes/bluetooth-security/"
+            }
+          ],
+          "sub": "10 · Bio-digital, medical and spatial security",
+          "dep": "Done when: you can explain why a medical device is harder to patch than a laptop, and list three checks you would run on a BLE wearable in a lab."
+        },
+        {
+          "t": "Spatial computing and neural-data privacy — AR/VR headsets, brain-computer interface data, on-device differential privacy, side-channel basics",
+          "r": "XR Safety Initiative (XRSI)",
+          "u": "https://xrsi.org/",
+          "d": 2,
+          "free": "free",
+          "more": [
+            {
+              "r": "The Algorithmic Foundations of Differential Privacy (free book)",
+              "u": "https://www.cis.upenn.edu/~aaroth/Papers/privacybook.pdf"
+            }
+          ],
+          "sub": "10 · Bio-digital, medical and spatial security",
+          "dep": "Done when: you can explain what differential privacy guarantees and list three privacy risks of a headset that tracks eyes, hands and surroundings."
+        },
+        {
+          "t": "Robotics security with ROS 2 — SROS2, DDS security, mesh-network authentication",
+          "r": "ROS 2 security documentation",
+          "u": "https://docs.ros.org/en/rolling/Concepts/Intermediate/About-Security.html",
+          "d": 3,
+          "free": "free",
+          "more": [
+            {
+              "r": "SROS2 (GitHub)",
+              "u": "https://github.com/ros2/sros2"
+            }
+          ],
+          "sub": "11 · Robotics and drone-swarm defense",
+          "dep": "Done when: you have enabled authentication and encryption between two ROS 2 nodes in a lab and can say what an unauthenticated node could do."
+        },
+        {
+          "t": "Drone and robot swarm defense — sensor spoofing (LiDAR and vision), adversarial patches, Byzantine fault-tolerant consensus",
+          "r": "Adversarial Robustness Toolbox (GitHub)",
+          "u": "https://github.com/Trusted-AI/adversarial-robustness-toolbox",
+          "d": 3,
+          "free": "free",
+          "more": [
+            {
+              "r": "MITRE ATLAS",
+              "u": "https://atlas.mitre.org/"
+            },
+            {
+              "r": "Practical Byzantine Fault Tolerance (paper)",
+              "u": "https://pmg.csail.mit.edu/papers/osdi99.pdf"
+            }
+          ],
+          "sub": "11 · Robotics and drone-swarm defense",
+          "dep": "Done when: you can explain how an adversarial patch fools a vision model and why a swarm needs a Byzantine fault-tolerant protocol if some robots are compromised."
+        }
+      ]
+    }
+  ],
+  "CAREER_TIERS": [
+    {
+      "min": 0,
+      "label": "Not Started",
+      "note": "Haven't touched a topic yet."
+    },
+    {
+      "min": 1,
+      "label": "Orienting",
+      "note": "Learning the terrain — no job-ready skill yet."
+    },
+    {
+      "min": 15,
+      "label": "Building Fundamentals",
+      "note": "Linux/network basics forming. Still not employable."
+    },
+    {
+      "min": 35,
+      "label": "Developing Practical Skills",
+      "note": "Hands-on labs sticking. Still building, not job-ready."
+    },
+    {
+      "min": 55,
+      "label": "Approaching Junior Level",
+      "note": "Real skill forming. Close to hireable."
+    },
+    {
+      "min": 75,
+      "label": "Job-Ready Junior",
+      "note": "SOC Tier 1 / Jr Pentester territory. Start applying."
+    },
+    {
+      "min": 95,
+      "label": "Roadmap Complete — Junior Level",
+      "note": "Ceiling of this roadmap. Junior only — job is the next level up."
+    }
+  ],
+  "IR_LADDER": [
+    {
+      "label": "Stage 1",
+      "title": "Build the base",
+      "when": "Steps 1 to 4",
+      "ids": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "roles": "Student / self-taught",
+      "focus": "Linux, networking and security core (steps 1 to 4). Start the Job Machine track alongside the Networking step."
+    },
+    {
+      "label": "Stage 2",
+      "title": "Blue-team core and proof",
+      "when": "Steps 5 and 6, plus the Job Machine track",
+      "ids": [
+        10,
+        9,
+        13
+      ],
+      "roles": "Apply-ready for SOC Analyst (Tier 1), Security Analyst and junior DFIR roles",
+      "focus": "SOC and IR core topics, scripting for analysts, public write-ups and interview prep. Start applying when this stage is done. Steps 7 to 12 (web, pentest, AD, CTFs, cert, capstone) continue alongside your first applications."
+    },
+    {
+      "label": "Stage 3",
+      "title": "SOC Analyst, Tier 1",
+      "when": "about 1–2 years on the job",
+      "roles": "SOC Analyst. IT support or sysadmin is the common alternative start",
+      "focus": "Triage speed, SIEM fluency, clean escalations. Start CySA+ or ECIH."
+    },
+    {
+      "label": "Stage 4",
+      "title": "SOC Tier 2 / Threat Hunter / DFIR Analyst",
+      "when": "about 1–2 years",
+      "roles": "Threat hunter, forensics specialist, malware analyst",
+      "focus": "Deeper forensics, hunting, malware triage. GCIH and GCFA are the credentials sources name most. SANS training is expensive, so check cost and employer funding."
+    },
+    {
+      "label": "FINAL GOAL",
+      "title": "Incident Responder",
+      "when": "sources say 2–5 years after entering cyber or IT",
+      "roles": "Incident Responder, DFIR Analyst, CSIRT member",
+      "focus": "Lead investigations, make containment decisions, communicate with stakeholders."
+    },
+    {
+      "label": "Beyond",
+      "title": "Senior IR / IR Lead",
+      "when": "5+ years",
+      "roles": "IR team lead, malware analyst, detection engineer, SOC or IR manager",
+      "focus": "Own the response program, mentor, specialize."
+    }
+  ],
+  "TARGETS": [
+    {
+      "name": "Palo Alto Networks",
+      "kind": "Security vendor",
+      "where": "Bengaluru (company page); other India cities also list roles",
+      "route": "LEAP early-talent program. The company's India page says new campus graduates joined its Bangalore office through LEAP, and its site carries an India intern-to-full-time story. Its Unit 42 Academy covers DFIR, GRC and offensive security.",
+      "prepare": "NGFW concepts and PCCET (P03, P04), Python and CTF experience (P09, P11), the IR core topics (P10).",
+      "caveat": "I found no specific India fresher security-analyst opening. The visible routes are campus hiring and internships, so ask your placement cell whether they visit your college."
+    },
+    {
+      "name": "Cisco",
+      "kind": "Networking and security vendor",
+      "where": "Bengaluru is the main India hub in what I found",
+      "route": "Campus placements, plus off-campus roles on Cisco's careers site (one guide says to filter for 'Early in Career'). A 12-month Graduate Apprentice Program in Bengaluru, via the government's NATS portal, started in September 2026, and its roles included Site Reliability Engineer trainee.",
+      "prepare": "A 2025 Cisco 'Information Security Engineer New Grad' posting (Bangalore, now expired) asked for: B.E. in CS or Information Science, CGPA 8.0+, strong communication, security basics (directory services, authentication, security intelligence, forensics), networking (IP address management, routing, switching, DNS, load balancing, firewalls) and CI/CD plus configuration management. P03, P04, P08, P10 and the new P09 topic cover these.",
+      "caveat": "That posting came from an aggregator and was for the 2025 cycle. CGPA matters there, so protect your grades. It names CS and Information Science, and I don't know whether Information Technology qualifies."
+    },
+    {
+      "name": "BlackRock",
+      "kind": "Asset manager with an in-house security team",
+      "where": "Mumbai, Gurgaon, Bengaluru",
+      "route": "BlackRock's careers site has cyber security and information security team filters, but I couldn't confirm entry-level security openings in India. The India listings I found were mostly operations, data and software engineering (Python, Java), and the fresher posting I found was a software developer role.",
+      "prepare": "Strong Python and general coding, cloud basics, risk and GRC fundamentals. A realistic path is a first SOC or IR job elsewhere, then a move in later.",
+      "caveat": "The lowest-confidence target of the three. It's a finance firm, not a security vendor, so security hiring is smaller and less visible."
+    }
+  ],
+  "FUTURE": [
+    {
+      "trend": "Networks and cybersecurity: second-fastest-growing skill category through 2030",
+      "evidence": "World Economic Forum, Future of Jobs Report 2025. AI and big data rank first. It also expects 39% of key skills to change by 2030, and says analytical thinking, resilience and curiosity stay important.",
+      "maps": "The whole roadmap, plus the communication work in the IR core topics (P10)."
+    },
+    {
+      "trend": "AI is both the fastest-growing risk and a core defensive tool",
+      "evidence": "WEF Global Cybersecurity Outlook 2026: 87% of respondents named AI-related vulnerabilities the fastest-growing cyber risk of 2025.",
+      "maps": "P04 AI security and AI agent topics; P10 AI-assisted SOC tooling and AI-enabled threats."
+    },
+    {
+      "trend": "Post-quantum migration is the one fixed-date item in the 2030–2032 window",
+      "evidence": "NIST finalized FIPS 203, 204 and 205 in August 2024. Its draft IR 8547 proposes deprecating RSA and ECC after 2030 and disallowing them after 2035.",
+      "maps": "P04 post-quantum cryptography topic."
+    },
+    {
+      "trend": "AI agents and machine identities become a main attack surface",
+      "evidence": "OWASP Top 10 for Agentic Applications 2026 (December 2025) centers goal hijacking, tool misuse and identity and privilege abuse.",
+      "maps": "P04 AI agent security topic; P12 cloud security (IAM)."
     }
   ],
   "PROOF_ITEMS": [
@@ -3604,6 +4416,92 @@
       "hint": "Any platform. Finishing and writing up a few matters more than the raw count."
     }
   ],
+  "SYLLABUS_ROWS": [
+    {
+      "course": "Computer Networks and lab",
+      "src": "Mumbai Sem V (CSC503, CSL502); JNTUH II-II",
+      "phases": "P03, P07",
+      "use": "The Mumbai lab list is a ready practice plan: Linux network commands, Packet Tracer routing, Nmap discovery, Wireshark layer-by-layer analysis, iptables forwarding, VPN with RIP/OSPF, socket programming. Turn one lab, such as a TCP handshake capture, into a public write-up. IPv6 and enterprise design are in the syllabi, so P03 now has topics for them."
+    },
+    {
+      "course": "Operating Systems",
+      "src": "JNTUH II-II",
+      "phases": "P02, P10",
+      "use": "Processes, scheduling, virtual memory, file systems and system calls sit under privilege escalation and memory forensics. P02 has a new OS-internals topic built on a free textbook."
+    },
+    {
+      "course": "Software Engineering and secure coding",
+      "src": "Mumbai Sem V (CSC502, CSL501), Sem VI Application Security (title only); JNTUH II-II",
+      "phases": "P09",
+      "use": "SDLC, testing, version control and risk plans connect to the new secure SDLC topic and the CI/CD topic."
+    },
+    {
+      "course": "Databases",
+      "src": "Mumbai Sem V elective Advanced DBMS; JNTUH III-I, PE-IV Web and Database Security",
+      "phases": "P06, P12",
+      "use": "SQL injection is a database problem, so P06 has a new database-hardening topic. DBMS also belongs in your placement revision."
+    },
+    {
+      "course": "Web programming",
+      "src": "Mumbai Sem V elective Internet Programming",
+      "phases": "P05, P06",
+      "use": "HTML, JavaScript, servlets, cookies, sessions, AJAX, PHP and MySQL are the stack where web vulnerabilities live. Taking this elective, if you can, makes P05 and P06 easier."
+    },
+    {
+      "course": "Cryptography, network security, authentication",
+      "src": "Mumbai Sem VI CSC601 (title only); JNTUH III-I, PE-V Authentication Techniques, PE-VI Quantum Cryptography",
+      "phases": "P03, P04",
+      "use": "These syllabi are not in the PDFs, so I can't map their content. The roadmap's crypto, TLS, authentication and post-quantum topics cover the practical side."
+    },
+    {
+      "course": "Ethical hacking, VAPT, digital forensics",
+      "src": "Mumbai Sem VI CSC603 (title only); JNTUH PE-II, III-II, IV-I",
+      "phases": "P07, P10, P11",
+      "use": "Direct matches for P07 and the IR core topics in P10."
+    },
+    {
+      "course": "Incident response (SOC) and network management",
+      "src": "JNTUH PE-V Security Incident and Response Management (SOC), IV-I Network Management Systems",
+      "phases": "P10",
+      "use": "A syllabus elective named after your goal shows IR is a taught specialty. P10 has a new monitoring topic covering SNMP and operations."
+    },
+    {
+      "course": "Cloud, virtualization, DevOps",
+      "src": "Mumbai Sem VI Virtualization and Cloud Security; JNTUH PE-III DevOps, PE-VI Cloud Security",
+      "phases": "P01, P09, P12",
+      "use": "Virtualization basics (P01), CI/CD (P09) and cloud security (P12, now including hypervisor security) cover these."
+    },
+    {
+      "course": "Data mining, ML, analytics",
+      "src": "Mumbai Sem V (CSC504, CSL503); JNTUH Data Science, ML, Deep Learning, Fraud Detection electives",
+      "phases": "P10",
+      "use": "Classification, clustering and association rules are the methods behind anomaly detection. P10 has a new security-analytics topic, and it fits an AI-in-the-loop SOC project."
+    },
+    {
+      "course": "Law, privacy, audit",
+      "src": "JNTUH PE-II Cyber Laws, PE-VI Data Privacy, PE-IV Audit Assurance; Mumbai Ethics II (IPR)",
+      "phases": "P04, P07, P12",
+      "use": "P07 has a new topic on the IT Act and DPDP Act. Audit and assurance connect to the standards topic and the GRC specialization."
+    },
+    {
+      "course": "IoT, mobile, blockchain",
+      "src": "JNTUH PE-II IoT Security, PE-III Mobile Application Security and Blockchain; Mumbai Sem VI Blockchain",
+      "phases": "P06, P07",
+      "use": "IoT and mobile now have topics. Blockchain is optional and low priority for an IR goal."
+    },
+    {
+      "course": "Theory and math",
+      "src": "Mumbai Theoretical CS; JNTUH Discrete Math, Statistics, Data Structures, Formal Languages",
+      "phases": "P09, P12",
+      "use": "Automata and regular expressions sit under log parsing and detection rules. Discrete math and statistics support cryptography and anomaly detection. Data structures belong in placement revision."
+    },
+    {
+      "course": "Skills and projects",
+      "src": "JNTUH IT Workshop, Python Lab, skill courses; Mumbai Mini Project 2A, Professional Communication II",
+      "phases": "P01, P09, P12",
+      "use": "IT Workshop covers PC hardware, dual-boot Linux and cyber hygiene (the P01 gut-check). The Python lab covers only basics (loops, strings, files, exceptions), so P09 goes well beyond it. Use Mini Project 2A for the finished-tool proof item, and the resume, proposal and technical-paper assignments for P12 and your incident write-ups."
+    }
+  ],
   "SEQ": [
     1,
     2,
@@ -3638,7 +4536,9 @@
     15,
     16,
     17,
-    18
+    18,
+    19,
+    20
   ],
   "GATE_TEXT": {
     "1": "a public repo with your system-info script and a short README.",
@@ -3709,6 +4609,78 @@
       "label": "Internship applications",
       "target": 15,
       "hint": "Security, cloud or IT."
+    }
+  ],
+  "SKILLS_MAP": [
+    {
+      "skill": "Scripting and automation",
+      "tag": "Main path",
+      "where": "P09: Python for security, the log parser, PowerShell, and automating defender and recon tasks (new). P02: Bash scripting, text processing and regular expressions."
+    },
+    {
+      "skill": "Operating systems and CLI fluency",
+      "tag": "Main path",
+      "where": "P01 and P02: Linux basics, the shell, permissions, processes, disks and servers, OS internals. Windows internals and administration (new) covers processes, services, the registry and permissions."
+    },
+    {
+      "skill": "Network security and controls",
+      "tag": "Main path",
+      "where": "P03: TCP/IP, routing and WANs, switching, firewall types, VPNs, wireless and secure protocols. P10: wireless security and network attack techniques."
+    },
+    {
+      "skill": "Cloud security",
+      "tag": "Main path, in step 12",
+      "where": "P12: cloud primer, storage services and models, cloud security in practice, and cloud IAM and storage security (new). It sits late in the order, so say the word if you want it moved earlier."
+    },
+    {
+      "skill": "Intrusion detection and monitoring",
+      "tag": "Main path",
+      "where": "P10: SIEM and SOAR basics, log analysis and hunting, defense tooling (IDS, IPS, EDR), hands-on intrusion detection with Suricata or Zeek (new), network monitoring, detection rules."
+    },
+    {
+      "skill": "Incident response and digital forensics",
+      "tag": "Main path",
+      "where": "P10: the IR lifecycle, SOC Tier-1 workflow, Windows, memory and network forensics, evidence handling, containment, tabletop exercises, malware analysis, runbooks."
+    },
+    {
+      "skill": "Threat and vulnerability knowledge",
+      "tag": "Main path",
+      "where": "P04: frameworks and vulnerability management. P05 and P06: the OWASP Top 10 and web and API attacks. P07: vulnerability scanning hands-on (new). P10: ATT&CK in depth and threat intelligence."
+    },
+    {
+      "skill": "DevSecOps",
+      "tag": "Main path",
+      "where": "P09: CI/CD basics, secure SDLC and secure coding, and a DevSecOps pipeline (new). P06: API CI/CD security. P02: Docker basics."
+    },
+    {
+      "skill": "Security frameworks and compliance",
+      "tag": "Main path",
+      "where": "P04: standards (NIST, ISO 27001, CIS), governance roles, and GDPR and privacy law (new). P07: Indian cyber law (the IT Act and the DPDP Act)."
+    },
+    {
+      "skill": "Post-quantum cryptography and crypto-agility",
+      "tag": "Main path and optional track",
+      "where": "P04: post-quantum basics. Optional Frontier A: cryptographic agility and hybrid key exchange with ML-KEM and ML-DSA."
+    },
+    {
+      "skill": "AI agent and LLM security",
+      "tag": "Main path and optional track",
+      "where": "P04: AI security basics and AI agent security. P10: AI-enabled threats and AI-assisted SOC tooling. Optional Frontier A: AI red teaming and agent guardrails."
+    },
+    {
+      "skill": "Memory-safe systems programming (Rust)",
+      "tag": "Optional track",
+      "where": "The Rust for Security Tooling track (9 topics), plus eBPF and memory-safe systems programming in Frontier A."
+    },
+    {
+      "skill": "Satellite and space cybersecurity",
+      "tag": "Optional track",
+      "where": "Frontier B: space and satellite security, and software-defined radio and signal security."
+    },
+    {
+      "skill": "Cyber-physical systems security",
+      "tag": "Main path and optional track",
+      "where": "P07: IoT security basics. Optional Frontier A: ICS and SCADA, firmware reverse engineering, automotive (new). Optional Frontier B: ROS 2 robotics, drone swarms, medical devices."
     }
   ]
 }

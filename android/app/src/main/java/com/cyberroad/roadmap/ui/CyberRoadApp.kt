@@ -1,6 +1,5 @@
 package com.cyberroad.roadmap.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -14,7 +13,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -25,16 +23,18 @@ import java.time.LocalDate
 
 enum class AppTab(val label: String) {
     ROADMAP("Roadmap"),
+    CAREER_MAP("Career"),
     TRACKERS("Trackers"),
-    NOSQL_LOG("Log & NoSQL")
+    NOSQL_LOG("Log & DB")
 }
+
+private fun isGatePassed(gates: Map<Int, String>, phaseId: Int): Boolean =
+    Regex("^https?://\\S+$").matches((gates[phaseId] ?: "").trim())
 
 @Composable
 fun CyberRoadApp(
     data: RoadmapData,
     initialState: RoadmapState,
-    uiMode: UiMode,
-    onUiModeChange: (UiMode) -> Unit,
     onSaveCoreState: (RoadmapState) -> Unit,
     onSaveNote: (String, Int, String) -> Unit,
     onAddLog: (LogEntry) -> Unit,
@@ -61,19 +61,12 @@ fun CyberRoadApp(
     }
 
     val today = LocalDate.now().toString()
-    val isM3 = uiMode == UiMode.MATERIAL3
     val cs = MaterialTheme.colorScheme
 
     fun updateState(transform: (RoadmapState) -> RoadmapState) {
         val updated = transform(state)
         state = updated
         onSaveCoreState(updated)
-    }
-
-    fun switchUiMode(next: UiMode) {
-        onUiModeChange(next)
-        statusMsg = "Switched to ${next.label} UI"
-        updateState { it.copy(uiMode = next.key) }
     }
 
     fun markToday(dates: Set<String>): Set<String> = dates + today
@@ -106,6 +99,17 @@ fun CyberRoadApp(
         p.topics.count { !it.hidden && (state.checked["${p.id}-${it.originalIndex}"] == true) }
     }
     val overallPct = if (totalTopics > 0) (doneTopics * 100) / totalTopics else 0
+
+    val applyTotal = liveMainPhases.sumOf { p -> p.topics.count { !it.hidden && it.applyReady } }
+    val applyDone = liveMainPhases.sumOf { p ->
+        p.topics.count { !it.hidden && it.applyReady && (state.checked["${p.id}-${it.originalIndex}"] == true) }
+    }
+    val gateTotal = liveMainPhases.count { !it.optional }
+    val gatesPassed = liveMainPhases.count { !it.optional && isGatePassed(state.gates, it.id) }
+    val topicPct = if (applyTotal > 0) (applyDone * 100) / applyTotal else 0
+    val gatePct = if (gateTotal > 0) (gatesPassed * 100) / gateTotal else 0
+    val careerPct = minOf(topicPct, gatePct)
+
     val streak = calculateStreak(state.activityDates)
 
     val nextTopic: Pair<Phase, Topic>? = remember(state.checked) {
@@ -119,7 +123,7 @@ fun CyberRoadApp(
     Scaffold(
         containerColor = cs.background,
         floatingActionButton = {
-            if (isM3 && activeTab == AppTab.ROADMAP) {
+            if (activeTab == AppTab.ROADMAP) {
                 ExtendedFloatingActionButton(
                     onClick = { focusMode = !focusMode },
                     icon = {
@@ -136,12 +140,13 @@ fun CyberRoadApp(
         },
         bottomBar = {
             NavigationBar(
-                containerColor = if (isM3) cs.surfaceContainer else cs.surface,
+                containerColor = cs.surfaceContainer,
                 contentColor = cs.primary
             ) {
                 AppTab.entries.forEach { tab ->
                     val icon = when (tab) {
-                        AppTab.ROADMAP -> if (isM3) Icons.Default.Map else Icons.Default.Terminal
+                        AppTab.ROADMAP -> Icons.Default.Map
+                        AppTab.CAREER_MAP -> Icons.Default.Explore
                         AppTab.TRACKERS -> Icons.Default.TrackChanges
                         AppTab.NOSQL_LOG -> Icons.Default.Storage
                     }
@@ -149,14 +154,7 @@ fun CyberRoadApp(
                         selected = activeTab == tab,
                         onClick = { activeTab = tab },
                         icon = { Icon(icon, contentDescription = tab.label) },
-                        label = { Text(tab.label, fontSize = 11.sp) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = if (isM3) cs.onPrimaryContainer else cs.primary,
-                            selectedTextColor = cs.primary,
-                            unselectedIconColor = cs.onSurfaceVariant,
-                            unselectedTextColor = cs.onSurfaceVariant,
-                            indicatorColor = if (isM3) cs.primaryContainer else CyberColors.BorderActive.copy(alpha = 0.4f)
-                        )
+                        label = { Text(tab.label, fontSize = 11.sp, maxLines = 1) }
                     )
                 }
             }
@@ -168,14 +166,13 @@ fun CyberRoadApp(
                 .padding(innerPadding)
                 .background(cs.background)
         ) {
-            // Header
+            // Material 3 Header
             Surface(
-                color = if (isM3) cs.surfaceContainerLow else cs.surface,
-                tonalElevation = if (isM3) 3.dp else 0.dp,
+                color = cs.surfaceContainerLow,
+                tonalElevation = 3.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                    // Row 1: Title + Focus + Export
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -186,127 +183,38 @@ fun CyberRoadApp(
                             modifier = Modifier.weight(1f)
                         ) {
                             Icon(
-                                if (isM3) Icons.Default.Shield else Icons.Default.Terminal,
+                                Icons.Default.Shield,
                                 contentDescription = null,
                                 tint = cs.primary,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                if (isM3) "CyberRoadmap" else "OPERATION_LOG // RUST",
-                                color = cs.primary,
-                                fontSize = if (isM3) 18.sp else 12.sp,
+                                "CyberRoadmap",
+                                style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
+                                color = cs.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
 
-                        Spacer(Modifier.width(8.dp))
-
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            if (!isM3) {
-                                OutlinedButton(
-                                    onClick = { focusMode = !focusMode },
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-                                    shape = RoundedCornerShape(6.dp),
-                                    border = BorderStroke(1.dp, if (focusMode) cs.primary else cs.outline),
-                                    modifier = Modifier.height(30.dp)
-                                ) {
-                                    Text(
-                                        if (focusMode) "Focus: ON" else "Focus",
-                                        fontSize = 11.sp,
-                                        color = if (focusMode) cs.primary else cs.onSurfaceVariant
-                                    )
-                                }
-                            }
-                            if (isM3) {
-                                FilledTonalButton(
-                                    onClick = {
-                                        val report = buildProgressReport(data, state, doneTopics, totalTopics, overallPct, streak)
-                                        onShareText("cyber-roadmap-progress-$today.txt", report)
-                                    },
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
-                                    modifier = Modifier.height(32.dp)
-                                ) {
-                                    Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(14.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("Export", fontSize = 12.sp)
-                                }
-                            } else {
-                                OutlinedButton(
-                                    onClick = {
-                                        val report = buildProgressReport(data, state, doneTopics, totalTopics, overallPct, streak)
-                                        onShareText("cyber-roadmap-progress-$today.txt", report)
-                                    },
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-                                    shape = RoundedCornerShape(6.dp),
-                                    border = BorderStroke(1.dp, cs.outline),
-                                    modifier = Modifier.height(30.dp)
-                                ) {
-                                    Text("Export", fontSize = 11.sp, color = cs.onSurfaceVariant)
-                                }
-                            }
+                        FilledTonalButton(
+                            onClick = {
+                                val report = buildProgressReport(data, state, doneTopics, totalTopics, overallPct, streak)
+                                onShareText("cyber-roadmap-progress-$today.txt", report)
+                            },
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
+                            modifier = Modifier.height(34.dp)
+                        ) {
+                            Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Export", fontSize = 12.sp)
                         }
                     }
 
                     Spacer(Modifier.height(10.dp))
 
-                    // Row 2: Always-visible UI Mode Switcher
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        UiMode.entries.forEach { mode ->
-                            val selected = uiMode == mode
-                            if (selected) {
-                                Button(
-                                    onClick = { switchUiMode(mode) },
-                                    modifier = Modifier.weight(1f).height(38.dp),
-                                    shape = RoundedCornerShape(if (isM3) 20.dp else 6.dp),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                                ) {
-                                    Icon(
-                                        if (mode == UiMode.MATERIAL3) Icons.Default.AutoAwesome else Icons.Default.Terminal,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(
-                                        if (mode == UiMode.ORIGINAL) "Original UI" else "Material 3 UI",
-                                        fontSize = 12.sp,
-                                        maxLines = 1
-                                    )
-                                }
-                            } else {
-                                OutlinedButton(
-                                    onClick = { switchUiMode(mode) },
-                                    modifier = Modifier.weight(1f).height(38.dp),
-                                    shape = RoundedCornerShape(if (isM3) 20.dp else 6.dp),
-                                    border = BorderStroke(1.dp, cs.outline),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                                ) {
-                                    Icon(
-                                        if (mode == UiMode.MATERIAL3) Icons.Default.AutoAwesome else Icons.Default.Terminal,
-                                        contentDescription = null,
-                                        tint = cs.onSurfaceVariant,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(
-                                        if (mode == UiMode.ORIGINAL) "Original UI" else "Material 3 UI",
-                                        fontSize = 12.sp,
-                                        color = cs.onSurfaceVariant,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    Spacer(Modifier.height(10.dp))
-
-                    // Row 3: Progress + Streak
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -314,23 +222,23 @@ fun CyberRoadApp(
                     ) {
                         Text(
                             "$doneTopics / $totalTopics topics ($overallPct%)",
-                            color = cs.onBackground,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = cs.onBackground
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 Icons.Default.LocalFireDepartment,
                                 contentDescription = null,
-                                tint = if (isM3) cs.tertiary else cs.secondary,
+                                tint = cs.tertiary,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(Modifier.width(4.dp))
                             Text(
                                 "$streak day${if (streak == 1) "" else "s"}",
-                                color = if (isM3) cs.tertiary else cs.secondary,
+                                color = cs.tertiary,
                                 fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
                     }
@@ -341,10 +249,10 @@ fun CyberRoadApp(
                         progress = { overallPct / 100f },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(if (isM3) 8.dp else 5.dp)
-                            .clip(RoundedCornerShape(if (isM3) 8.dp else 3.dp)),
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(8.dp)),
                         color = cs.primary,
-                        trackColor = if (isM3) cs.surfaceContainerHighest else cs.outline,
+                        trackColor = cs.surfaceContainerHighest,
                     )
 
                     if (statusMsg != null) {
@@ -352,14 +260,14 @@ fun CyberRoadApp(
                         Text(
                             statusMsg!!,
                             color = cs.primary,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             modifier = Modifier.clickable { statusMsg = null }
                         )
                     }
                 }
             }
 
-            HorizontalDivider(color = cs.outline.copy(alpha = if (isM3) 0.25f else 1f))
+            HorizontalDivider(color = cs.outline.copy(alpha = 0.2f))
 
             when (activeTab) {
                 AppTab.ROADMAP -> {
@@ -371,19 +279,31 @@ fun CyberRoadApp(
 
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 84.dp),
+                        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 88.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
+                        if (!focusMode) {
+                            item {
+                                CareerLevelCard(
+                                    data = data,
+                                    careerPct = careerPct,
+                                    topicPct = topicPct,
+                                    gatePct = gatePct,
+                                    applyDone = applyDone,
+                                    applyTotal = applyTotal,
+                                    gatesPassed = gatesPassed,
+                                    gateTotal = gateTotal
+                                )
+                            }
+                        }
+
                         if (nextTopic != null) {
                             item {
                                 NextUpCard(
-                                    uiMode = uiMode,
                                     phase = nextTopic.first,
                                     topic = nextTopic.second,
                                     stepLabel = data.stepLabel(nextTopic.first),
-                                    onOpen = {
-                                        expandedPhases = expandedPhases + nextTopic.first.id
-                                    },
+                                    onOpen = { expandedPhases = expandedPhases + nextTopic.first.id },
                                     onOpenUrl = onOpenUrl
                                 )
                             }
@@ -392,7 +312,6 @@ fun CyberRoadApp(
                         items(phasesToShow, key = { it.id }) { phase ->
                             val isExpanded = focusMode || expandedPhases.contains(phase.id)
                             PhaseCard(
-                                uiMode = uiMode,
                                 phase = phase,
                                 stepLabel = data.stepLabel(phase),
                                 gatePrompt = data.gateText[phase.id],
@@ -431,30 +350,14 @@ fun CyberRoadApp(
 
                         if (!focusMode) {
                             item {
-                                if (isM3) {
-                                    FilledTonalButton(
-                                        onClick = { showOptional = !showOptional },
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Text(
-                                            if (showOptional) "Hide Optional Tracks (${data.optionalOrder.size})"
-                                            else "Show Optional Tracks (${data.optionalOrder.size})"
-                                        )
-                                    }
-                                } else {
-                                    OutlinedButton(
-                                        onClick = { showOptional = !showOptional },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        shape = RoundedCornerShape(6.dp),
-                                        border = BorderStroke(1.dp, cs.outline)
-                                    ) {
-                                        Text(
-                                            if (showOptional) "Hide Optional Tracks (${data.optionalOrder.size})"
-                                            else "Show Optional Tracks (${data.optionalOrder.size})",
-                                            color = cs.primary,
-                                            fontSize = 12.sp
-                                        )
-                                    }
+                                FilledTonalButton(
+                                    onClick = { showOptional = !showOptional },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        if (showOptional) "Hide Optional Tracks (${data.optionalOrder.size})"
+                                        else "Show Optional Tracks (${data.optionalOrder.size})"
+                                    )
                                 }
                             }
 
@@ -462,7 +365,6 @@ fun CyberRoadApp(
                                 val optPhases = data.optionalOrder.mapNotNull { data.phaseById(it) }
                                 items(optPhases, key = { it.id }) { phase ->
                                     PhaseCard(
-                                        uiMode = uiMode,
                                         phase = phase,
                                         stepLabel = data.stepLabel(phase),
                                         gatePrompt = null,
@@ -497,9 +399,12 @@ fun CyberRoadApp(
                     }
                 }
 
+                AppTab.CAREER_MAP -> {
+                    CareerAndMapScreen(data = data, state = state)
+                }
+
                 AppTab.TRACKERS -> {
                     TrackersScreen(
-                        uiMode = uiMode,
                         data = data,
                         state = state,
                         onChangeProof = { id, delta ->
@@ -532,8 +437,6 @@ fun CyberRoadApp(
 
                 AppTab.NOSQL_LOG -> {
                     LogAndNoSqlScreen(
-                        uiMode = uiMode,
-                        onUiModeChange = { switchUiMode(it) },
                         state = state,
                         today = today,
                         onAddLog = { text ->
@@ -577,38 +480,75 @@ fun CyberRoadApp(
 }
 
 @Composable
-private fun AdaptiveCard(
-    uiMode: UiMode,
+private fun M3Card(
     highlighted: Boolean = false,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
-    if (uiMode == UiMode.MATERIAL3) {
-        ElevatedCard(
-            modifier = modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.elevatedCardColors(
-                containerColor = if (highlighted) cs.primaryContainer else cs.surfaceContainerLow
-            ),
-            elevation = CardDefaults.elevatedCardElevation(defaultElevation = if (highlighted) 4.dp else 2.dp),
-            content = content
-        )
-    } else {
-        Surface(
-            color = if (highlighted) Color(0xFF0F2013) else cs.surface,
-            shape = RoundedCornerShape(8.dp),
-            border = BorderStroke(1.dp, if (highlighted) CyberColors.BorderActive else cs.outline),
-            modifier = modifier.fillMaxWidth()
-        ) {
-            Column(content = content)
+    ElevatedCard(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = if (highlighted) cs.primaryContainer else cs.surfaceContainerLow
+        ),
+        elevation = CardDefaults.elevatedCardElevation(defaultElevation = if (highlighted) 4.dp else 2.dp),
+        content = content
+    )
+}
+
+@Composable
+private fun CareerLevelCard(
+    data: RoadmapData,
+    careerPct: Int,
+    topicPct: Int,
+    gatePct: Int,
+    applyDone: Int,
+    applyTotal: Int,
+    gatesPassed: Int,
+    gateTotal: Int
+) {
+    val cs = MaterialTheme.colorScheme
+    val tier = data.currentTier(careerPct)
+    val tierIdx = data.careerTiers.indexOf(tier)
+
+    M3Card {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("CAREER LEVEL", color = cs.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(tier.label, color = cs.tertiary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                data.careerTiers.forEachIndexed { idx, _ ->
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(3.dp))
+                            .background(if (idx <= tierIdx) cs.primary else cs.surfaceContainerHighest)
+                    )
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(tier.note, color = cs.onSurfaceVariant, fontSize = 12.sp)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Apply-ready: $applyDone/$applyTotal ($topicPct%) · Gates: $gatesPassed/$gateTotal ($gatePct%)",
+                color = cs.onSurface,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium
+            )
         }
     }
 }
 
 @Composable
 private fun NextUpCard(
-    uiMode: UiMode,
     phase: Phase,
     topic: Topic,
     stepLabel: String,
@@ -616,49 +556,33 @@ private fun NextUpCard(
     onOpenUrl: (String) -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
-    val isM3 = uiMode == UiMode.MATERIAL3
-    AdaptiveCard(
-        uiMode = uiMode,
-        highlighted = true,
-        modifier = Modifier.clickable(onClick = onOpen)
-    ) {
+    M3Card(highlighted = true, modifier = Modifier.clickable(onClick = onOpen)) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 "NEXT UP · $stepLabel",
-                color = if (isM3) cs.onPrimaryContainer else cs.primary,
+                color = cs.onPrimaryContainer,
                 fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = if (isM3) 0.5.sp else 1.sp
+                fontWeight = FontWeight.Bold
             )
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(4.dp))
             Text(
                 topic.title,
-                color = if (isM3) cs.onPrimaryContainer else cs.onBackground,
-                fontSize = if (isM3) 15.sp else 14.sp,
+                color = cs.onPrimaryContainer,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold
             )
             Spacer(Modifier.height(8.dp))
-            if (isM3) {
-                AssistChip(
-                    onClick = { onOpenUrl(topic.url) },
-                    label = { Text(topic.resourceLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    leadingIcon = { Icon(Icons.Default.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp)) }
-                )
-            } else {
-                Text(
-                    "Open: ${topic.resourceLabel} ↗",
-                    color = cs.primary,
-                    fontSize = 12.sp,
-                    modifier = Modifier.clickable { onOpenUrl(topic.url) }
-                )
-            }
+            AssistChip(
+                onClick = { onOpenUrl(topic.url) },
+                label = { Text(topic.resourceLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                leadingIcon = { Icon(Icons.Default.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp)) }
+            )
         }
     }
 }
 
 @Composable
 private fun PhaseCard(
-    uiMode: UiMode,
     phase: Phase,
     stepLabel: String,
     gatePrompt: String?,
@@ -675,12 +599,11 @@ private fun PhaseCard(
     onOpenUrl: (String) -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
-    val isM3 = uiMode == UiMode.MATERIAL3
     val live = phase.topics.filter { !it.hidden }
     val done = live.count { checked["${phase.id}-${it.originalIndex}"] == true }
     val gatePassed = Regex("^https?://\\S+$").matches(gateValue.trim())
 
-    AdaptiveCard(uiMode = uiMode, highlighted = false) {
+    M3Card {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier
@@ -691,19 +614,19 @@ private fun PhaseCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stepLabel, color = cs.primary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = if (isM3) 0.4.sp else 1.sp)
+                        Text(stepLabel, color = cs.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         if (gatePassed) {
                             Spacer(Modifier.width(8.dp))
-                            Text("GATE PASSED", color = if (isM3) cs.tertiary else cs.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text("GATE PASSED", color = cs.tertiary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                     Spacer(Modifier.height(2.dp))
-                    Text(phase.title, color = cs.onBackground, fontSize = if (isM3) 17.sp else 15.sp, fontWeight = FontWeight.Bold)
+                    Text(phase.title, color = cs.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     Text(phase.tagline, color = cs.onSurfaceVariant, fontSize = 12.sp)
                 }
                 Spacer(Modifier.width(8.dp))
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("$done/${live.size}", color = if (isM3) cs.secondary else cs.secondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("$done/${live.size}", color = cs.secondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     Icon(
                         if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                         contentDescription = null,
@@ -714,24 +637,15 @@ private fun PhaseCard(
 
             if (isExpanded) {
                 Spacer(Modifier.height(10.dp))
-                HorizontalDivider(color = cs.outline.copy(alpha = if (isM3) 0.25f else 1f))
+                HorizontalDivider(color = cs.outline.copy(alpha = 0.25f))
 
                 phase.video?.let { v ->
                     Spacer(Modifier.height(8.dp))
-                    if (isM3) {
-                        AssistChip(
-                            onClick = { onOpenUrl(v.url) },
-                            label = { Text("Video: ${v.title}", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            leadingIcon = { Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp)) }
-                        )
-                    } else {
-                        Text(
-                            "▶ Video: ${v.title}",
-                            color = cs.primary,
-                            fontSize = 12.sp,
-                            modifier = Modifier.clickable { onOpenUrl(v.url) }
-                        )
-                    }
+                    AssistChip(
+                        onClick = { onOpenUrl(v.url) },
+                        label = { Text("Video: ${v.title}", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        leadingIcon = { Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                    )
                 }
 
                 if (phase.books.isNotEmpty()) {
@@ -752,12 +666,7 @@ private fun PhaseCard(
                     if (topic.subGroup != null && topic.subGroup != lastSub) {
                         lastSub = topic.subGroup
                         Spacer(Modifier.height(10.dp))
-                        Text(
-                            topic.subGroup,
-                            color = cs.primary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Text(topic.subGroup, color = cs.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
 
                     val key = "${phase.id}-${topic.originalIndex}"
@@ -769,26 +678,17 @@ private fun PhaseCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 4.dp)
-                            .clip(RoundedCornerShape(if (isM3) 14.dp else 6.dp))
-                            .background(if (isM3 && isChecked) cs.surfaceContainerHighest.copy(alpha = 0.4f) else Color.Transparent)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (isChecked) cs.surfaceContainerHighest.copy(alpha = 0.5f) else cs.surfaceContainerLowest.copy(alpha = 0.4f))
                             .clickable { onToggleTopic(topic.originalIndex) }
-                            .padding(8.dp)
+                            .padding(10.dp)
                     ) {
                         Row(verticalAlignment = Alignment.Top) {
-                            if (isM3) {
-                                Checkbox(
-                                    checked = isChecked,
-                                    onCheckedChange = { onToggleTopic(topic.originalIndex) },
-                                    modifier = Modifier.size(22.dp).padding(top = 2.dp)
-                                )
-                            } else {
-                                Icon(
-                                    if (isChecked) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                                    contentDescription = null,
-                                    tint = if (isChecked) cs.primary else cs.onSurfaceVariant.copy(alpha = 0.6f),
-                                    modifier = Modifier.size(18.dp).padding(top = 2.dp)
-                                )
-                            }
+                            Checkbox(
+                                checked = isChecked,
+                                onCheckedChange = { onToggleTopic(topic.originalIndex) },
+                                modifier = Modifier.size(22.dp).padding(top = 2.dp)
+                            )
                             Spacer(Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
@@ -799,7 +699,7 @@ private fun PhaseCard(
                                 )
                                 topic.depth?.let { dep ->
                                     Spacer(Modifier.height(2.dp))
-                                    Text(dep, color = cs.onSurfaceVariant.copy(alpha = 0.8f), fontSize = 11.sp)
+                                    Text(dep, color = cs.onSurfaceVariant, fontSize = 11.sp)
                                 }
                                 Spacer(Modifier.height(6.dp))
                                 Row(
@@ -818,10 +718,13 @@ private fun PhaseCard(
                                     )
                                     Text(
                                         "D${topic.difficulty}",
-                                        color = if (isM3) cs.tertiary else cs.secondary,
+                                        color = cs.tertiary,
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold
                                     )
+                                    if (topic.applyReady) {
+                                        Text("AR", color = cs.secondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    }
                                     Text(
                                         if (noteText.isNotEmpty()) "note*" else "+note",
                                         color = if (noteText.isNotEmpty()) cs.secondary else cs.onSurfaceVariant,
@@ -835,7 +738,7 @@ private fun PhaseCard(
                                     topic.more.forEach { m ->
                                         Text(
                                             "  • ${m.label} ↗",
-                                            color = cs.primary.copy(alpha = 0.85f),
+                                            color = cs.primary,
                                             fontSize = 11.sp,
                                             modifier = Modifier.clickable { onOpenUrl(m.url) }
                                         )
@@ -850,9 +753,8 @@ private fun PhaseCard(
                                 value = noteText,
                                 onValueChange = { onUpdateNote(key, it) },
                                 placeholder = { Text("Write a quick note...", fontSize = 12.sp) },
-                                shape = RoundedCornerShape(if (isM3) 14.dp else 4.dp),
-                                modifier = Modifier.fillMaxWidth(),
-                                textStyle = LocalTextStyle.current.copy(fontSize = 12.sp, color = cs.onSurface)
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth()
                             )
                         }
                     }
@@ -860,16 +762,16 @@ private fun PhaseCard(
 
                 if (!phase.optional && gatePrompt != null) {
                     Spacer(Modifier.height(10.dp))
-                    HorizontalDivider(color = cs.outline.copy(alpha = if (isM3) 0.25f else 1f))
+                    HorizontalDivider(color = cs.outline.copy(alpha = 0.25f))
                     Spacer(Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("GATE · PROOF LINK", color = cs.secondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        Text("GATE · PROOF LINK", color = cs.secondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         Text(
                             if (gatePassed) "passed" else "not passed",
-                            color = if (gatePassed) cs.primary else cs.onSurfaceVariant,
+                            color = if (gatePassed) cs.tertiary else cs.onSurfaceVariant,
                             fontSize = 11.sp
                         )
                     }
@@ -880,10 +782,9 @@ private fun PhaseCard(
                         value = gateValue,
                         onValueChange = onUpdateGate,
                         placeholder = { Text("https://github.com/you/proof", fontSize = 12.sp) },
-                        shape = RoundedCornerShape(if (isM3) 14.dp else 4.dp),
+                        shape = RoundedCornerShape(14.dp),
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        textStyle = LocalTextStyle.current.copy(fontSize = 12.sp, color = cs.onSurface)
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
@@ -892,16 +793,23 @@ private fun PhaseCard(
 }
 
 @Composable
-private fun TrackersScreen(
-    uiMode: UiMode,
-    data: RoadmapData,
-    state: RoadmapState,
-    onChangeProof: (String, Int) -> Unit,
-    onChangeFunnel: (String, Int) -> Unit,
-    onUpdateCgpa: (String) -> Unit
-) {
+private fun CareerAndMapScreen(data: RoadmapData, state: RoadmapState) {
     val cs = MaterialTheme.colorScheme
-    val isM3 = uiMode == UiMode.MATERIAL3
+    fun arDone(ids: List<Int>): Boolean {
+        if (ids.isEmpty()) return false
+        return ids.all { id ->
+            val p = data.phaseById(id) ?: return@all false
+            val topicsOk = p.topics.filter { !it.hidden && it.applyReady }.all {
+                state.checked["$id-${it.originalIndex}"] == true
+            }
+            topicsOk && isGatePassed(state.gates, id)
+        }
+    }
+    val currentStageIdx = when {
+        !arDone(listOf(1, 2, 3, 4)) -> 0
+        !arDone(listOf(10, 9, 13)) -> 1
+        else -> 2
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -909,12 +817,127 @@ private fun TrackersScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Text("PROOF OF WORK", color = cs.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text("PATH TO INCIDENT RESPONDER", color = cs.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        }
+        items(data.irLadder.size) { idx ->
+            val st = data.irLadder[idx]
+            val isCurrent = idx == currentStageIdx
+            M3Card(highlighted = isCurrent) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(st.label, color = cs.tertiary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(st.title, color = cs.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        if (isCurrent) {
+                            Text("YOU ARE HERE", color = cs.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Text(st.whenText, color = cs.secondary, fontSize = 11.sp)
+                    Spacer(Modifier.height(4.dp))
+                    Text(st.roles, color = cs.onSurface, fontSize = 12.sp)
+                    Text(st.focus, color = cs.onSurfaceVariant, fontSize = 11.sp)
+                }
+            }
+        }
+
+        item {
+            Spacer(Modifier.height(6.dp))
+            Text("SKILLS MAP (14 EMPLOYER SKILLS)", color = cs.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        }
+        items(data.skillsMap.size) { idx ->
+            val sk = data.skillsMap[idx]
+            M3Card {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                        Text("${idx + 1}. ${sk.skill}", color = cs.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Text(sk.tag, color = cs.secondary, fontSize = 11.sp)
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(sk.where, color = cs.onSurfaceVariant, fontSize = 12.sp)
+                }
+            }
+        }
+
+        item {
+            Spacer(Modifier.height(6.dp))
+            Text("TARGET EMPLOYERS", color = cs.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        }
+        items(data.targets) { t ->
+            M3Card {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                        Text(t.name, color = cs.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text(t.kind, color = cs.secondary, fontSize = 11.sp)
+                    }
+                    Text(t.where, color = cs.onSurfaceVariant, fontSize = 11.sp)
+                    Spacer(Modifier.height(4.dp))
+                    Text("Route: ${t.route}", color = cs.onSurface, fontSize = 12.sp)
+                    Text("Prepare: ${t.prepare}", color = cs.onSurfaceVariant, fontSize = 11.sp)
+                    Text("Caveat: ${t.caveat}", color = cs.tertiary, fontSize = 11.sp)
+                }
+            }
+        }
+
+        item {
+            Spacer(Modifier.height(6.dp))
+            Text("WHERE THE FIELD IS HEADING (2030–2032)", color = cs.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        }
+        items(data.futureTrends) { f ->
+            M3Card {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Text(f.trend, color = cs.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(4.dp))
+                    Text(f.evidence, color = cs.onSurfaceVariant, fontSize = 11.sp)
+                    Text("In roadmap: ${f.maps}", color = cs.primary, fontSize = 11.sp)
+                }
+            }
+        }
+
+        item {
+            Spacer(Modifier.height(6.dp))
+            Text("COLLEGE SYLLABUS MAP", color = cs.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        }
+        items(data.syllabusRows) { r ->
+            M3Card {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                        Text(r.course, color = cs.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Text(r.phases, color = cs.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Text(r.src, color = cs.secondary, fontSize = 11.sp)
+                    Spacer(Modifier.height(4.dp))
+                    Text(r.use, color = cs.onSurfaceVariant, fontSize = 11.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TrackersScreen(
+    data: RoadmapData,
+    state: RoadmapState,
+    onChangeProof: (String, Int) -> Unit,
+    onChangeFunnel: (String, Int) -> Unit,
+    onUpdateCgpa: (String) -> Unit
+) {
+    val cs = MaterialTheme.colorScheme
+    fun fCount(id: String) = state.funnel[id] ?: 0
+    fun rate(a: String, b: String): String {
+        val denom = fCount(b)
+        return if (denom > 0) "${(fCount(a) * 100) / denom}%" else "–"
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Text("PROOF OF WORK", color = cs.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
         items(data.proofItems, key = { it.id }) { item ->
             val count = state.proof[item.id] ?: 0
             CounterRow(
-                uiMode = uiMode,
                 label = item.label,
                 hint = item.hint,
                 valueText = "$count/${item.target}",
@@ -926,13 +949,18 @@ private fun TrackersScreen(
 
         item {
             Spacer(Modifier.height(8.dp))
-            Text("JOB FUNNEL", color = cs.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text("JOB FUNNEL", color = cs.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(6.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                RateChip("Reply", rate("replies", "applications"), Modifier.weight(1f))
+                RateChip("Interview", rate("interviews", "applications"), Modifier.weight(1f))
+                RateChip("Offer", rate("offers", "interviews"), Modifier.weight(1f))
+            }
         }
         items(data.funnelItems, key = { it.id }) { item ->
             val count = state.funnel[item.id] ?: 0
             val text = if (item.target != null) "$count/${item.target}" else "$count"
             CounterRow(
-                uiMode = uiMode,
                 label = item.label,
                 hint = item.hint,
                 valueText = text,
@@ -943,7 +971,7 @@ private fun TrackersScreen(
         }
 
         item {
-            AdaptiveCard(uiMode = uiMode) {
+            M3Card {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text("CURRENT CGPA", color = cs.onSurfaceVariant, fontSize = 11.sp)
                     Spacer(Modifier.height(6.dp))
@@ -951,10 +979,9 @@ private fun TrackersScreen(
                         value = state.cgpa,
                         onValueChange = onUpdateCgpa,
                         placeholder = { Text("e.g. 8.2", fontSize = 12.sp) },
-                        shape = RoundedCornerShape(if (isM3) 14.dp else 4.dp),
+                        shape = RoundedCornerShape(14.dp),
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        textStyle = LocalTextStyle.current.copy(fontSize = 13.sp, color = cs.onSurface)
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
@@ -963,8 +990,25 @@ private fun TrackersScreen(
 }
 
 @Composable
+private fun RateChip(label: String, value: String, modifier: Modifier = Modifier) {
+    val cs = MaterialTheme.colorScheme
+    ElevatedCard(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.elevatedCardColors(containerColor = cs.surfaceContainer)
+    ) {
+        Column(
+            modifier = Modifier.padding(10.dp).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(label, color = cs.onSurfaceVariant, fontSize = 11.sp)
+            Text(value, color = cs.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
 private fun CounterRow(
-    uiMode: UiMode,
     label: String,
     hint: String,
     valueText: String,
@@ -973,9 +1017,7 @@ private fun CounterRow(
     onInc: () -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
-    val isM3 = uiMode == UiMode.MATERIAL3
-
-    AdaptiveCard(uiMode = uiMode) {
+    M3Card {
         Row(
             modifier = Modifier.padding(14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -989,30 +1031,12 @@ private fun CounterRow(
             }
             Spacer(Modifier.width(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (isM3) {
-                    FilledTonalIconButton(onClick = onDec, modifier = Modifier.size(34.dp)) {
-                        Icon(Icons.Default.Remove, contentDescription = "Decrease", modifier = Modifier.size(16.dp))
-                    }
-                    Text(valueText, color = cs.onBackground, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    FilledTonalIconButton(onClick = onInc, modifier = Modifier.size(34.dp)) {
-                        Icon(Icons.Default.Add, contentDescription = "Increase", modifier = Modifier.size(16.dp))
-                    }
-                } else {
-                    OutlinedButton(
-                        onClick = onDec,
-                        contentPadding = PaddingValues(0.dp),
-                        shape = RoundedCornerShape(4.dp),
-                        modifier = Modifier.size(32.dp),
-                        border = BorderStroke(1.dp, cs.outline)
-                    ) { Text("-", color = cs.onSurfaceVariant) }
-                    Text(valueText, color = cs.onBackground, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    OutlinedButton(
-                        onClick = onInc,
-                        contentPadding = PaddingValues(0.dp),
-                        shape = RoundedCornerShape(4.dp),
-                        modifier = Modifier.size(32.dp),
-                        border = BorderStroke(1.dp, cs.primary)
-                    ) { Text("+", color = cs.primary) }
+                FilledTonalIconButton(onClick = onDec, modifier = Modifier.size(34.dp)) {
+                    Icon(Icons.Default.Remove, contentDescription = "Decrease", modifier = Modifier.size(16.dp))
+                }
+                Text(valueText, color = cs.onBackground, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                FilledTonalIconButton(onClick = onInc, modifier = Modifier.size(34.dp)) {
+                    Icon(Icons.Default.Add, contentDescription = "Increase", modifier = Modifier.size(16.dp))
                 }
             }
         }
@@ -1021,8 +1045,6 @@ private fun CounterRow(
 
 @Composable
 private fun LogAndNoSqlScreen(
-    uiMode: UiMode,
-    onUiModeChange: (UiMode) -> Unit,
     state: RoadmapState,
     today: String,
     onAddLog: (String) -> Unit,
@@ -1033,7 +1055,6 @@ private fun LogAndNoSqlScreen(
     onImportJson: () -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
-    val isM3 = uiMode == UiMode.MATERIAL3
     var logDraft by remember { mutableStateOf("") }
     var customCat by remember { mutableStateOf("ctf") }
     var customTitle by remember { mutableStateOf("") }
@@ -1045,9 +1066,9 @@ private fun LogAndNoSqlScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            AdaptiveCard(uiMode = uiMode) {
+            M3Card {
                 Column(modifier = Modifier.padding(14.dp)) {
-                    Text("UNIFIED RUST NoSQL (redb)", color = cs.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Text("UNIFIED RUST NoSQL (redb)", color = cs.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(4.dp))
                     Text(
                         "Collections: state (1) · notes (${state.notes.size}) · logs (${state.logEntries.size}) · custom (${state.customRecords.size})",
@@ -1056,26 +1077,11 @@ private fun LogAndNoSqlScreen(
                     )
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (isM3) {
-                            FilledTonalButton(onClick = onBackupJson, modifier = Modifier.weight(1f)) {
-                                Text("Backup JSON", fontSize = 12.sp)
-                            }
-                            OutlinedButton(onClick = onImportJson, modifier = Modifier.weight(1f)) {
-                                Text("Restore JSON", fontSize = 12.sp)
-                            }
-                        } else {
-                            OutlinedButton(
-                                onClick = onBackupJson,
-                                shape = RoundedCornerShape(6.dp),
-                                border = BorderStroke(1.dp, cs.primary),
-                                modifier = Modifier.weight(1f)
-                            ) { Text("Backup JSON", fontSize = 11.sp, color = cs.primary) }
-                            OutlinedButton(
-                                onClick = onImportJson,
-                                shape = RoundedCornerShape(6.dp),
-                                border = BorderStroke(1.dp, cs.outline),
-                                modifier = Modifier.weight(1f)
-                            ) { Text("Restore JSON", fontSize = 11.sp, color = cs.onSurfaceVariant) }
+                        FilledTonalButton(onClick = onBackupJson, modifier = Modifier.weight(1f)) {
+                            Text("Backup JSON", fontSize = 12.sp)
+                        }
+                        OutlinedButton(onClick = onImportJson, modifier = Modifier.weight(1f)) {
+                            Text("Restore JSON", fontSize = 12.sp)
                         }
                     }
                 }
@@ -1083,7 +1089,7 @@ private fun LogAndNoSqlScreen(
         }
 
         item {
-            AdaptiveCard(uiMode = uiMode) {
+            M3Card {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text("DAILY LOG · $today", color = cs.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(6.dp))
@@ -1091,9 +1097,8 @@ private fun LogAndNoSqlScreen(
                         value = logDraft,
                         onValueChange = { logDraft = it },
                         placeholder = { Text("What did you ship or learn today?", fontSize = 12.sp) },
-                        shape = RoundedCornerShape(if (isM3) 14.dp else 4.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                        textStyle = LocalTextStyle.current.copy(fontSize = 12.sp, color = cs.onSurface)
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1103,21 +1108,18 @@ private fun LogAndNoSqlScreen(
                                     onAddLog(logDraft.trim())
                                     logDraft = ""
                                 }
-                            },
-                            shape = RoundedCornerShape(if (isM3) 16.dp else 6.dp)
+                            }
                         ) { Text("Save Log", fontSize = 12.sp) }
                         OutlinedButton(
-                            onClick = { onAddLog("Light day, kept the streak") },
-                            shape = RoundedCornerShape(if (isM3) 16.dp else 6.dp),
-                            border = BorderStroke(1.dp, cs.outline)
-                        ) { Text("Minimum Day", fontSize = 12.sp, color = cs.secondary) }
+                            onClick = { onAddLog("Light day, kept the streak") }
+                        ) { Text("Minimum Day", fontSize = 12.sp) }
                     }
                 }
             }
         }
 
         items(state.logEntries, key = { it.id }) { entry ->
-            AdaptiveCard(uiMode = uiMode) {
+            M3Card {
                 Row(
                     modifier = Modifier.padding(12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -1135,7 +1137,7 @@ private fun LogAndNoSqlScreen(
         }
 
         item {
-            AdaptiveCard(uiMode = uiMode) {
+            M3Card {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text("CUSTOM NoSQL DATA STORE", color = cs.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(4.dp))
@@ -1145,29 +1147,26 @@ private fun LogAndNoSqlScreen(
                         value = customCat,
                         onValueChange = { customCat = it },
                         label = { Text("Category (e.g. ctf, lab, cert)", fontSize = 11.sp) },
-                        shape = RoundedCornerShape(if (isM3) 14.dp else 4.dp),
+                        shape = RoundedCornerShape(14.dp),
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        textStyle = LocalTextStyle.current.copy(fontSize = 12.sp, color = cs.onSurface)
+                        modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(6.dp))
                     OutlinedTextField(
                         value = customTitle,
                         onValueChange = { customTitle = it },
                         label = { Text("Title", fontSize = 11.sp) },
-                        shape = RoundedCornerShape(if (isM3) 14.dp else 4.dp),
+                        shape = RoundedCornerShape(14.dp),
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        textStyle = LocalTextStyle.current.copy(fontSize = 12.sp, color = cs.onSurface)
+                        modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(6.dp))
                     OutlinedTextField(
                         value = customPayload,
                         onValueChange = { customPayload = it },
                         label = { Text("Details / JSON / Notes", fontSize = 11.sp) },
-                        shape = RoundedCornerShape(if (isM3) 14.dp else 4.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                        textStyle = LocalTextStyle.current.copy(fontSize = 12.sp, color = cs.onSurface)
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(8.dp))
                     Button(
@@ -1177,15 +1176,14 @@ private fun LogAndNoSqlScreen(
                                 customTitle = ""
                                 customPayload = ""
                             }
-                        },
-                        shape = RoundedCornerShape(if (isM3) 16.dp else 6.dp)
+                        }
                     ) { Text("Insert Document", fontSize = 12.sp) }
                 }
             }
         }
 
         items(state.customRecords, key = { it.id }) { rec ->
-            AdaptiveCard(uiMode = uiMode) {
+            M3Card {
                 Row(
                     modifier = Modifier.padding(12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -1216,7 +1214,7 @@ private fun buildProgressReport(
     streak: Int
 ): String {
     val sb = StringBuilder()
-    sb.appendLine("CYBERSECURITY ROADMAP — PROGRESS EXPORT (Rust NoSQL + Kotlin)")
+    sb.appendLine("CYBERSECURITY ROADMAP — PROGRESS EXPORT (Rust NoSQL + Kotlin Material 3)")
     sb.appendLine("Overall: $done/$total topics ($pct%)")
     sb.appendLine("Current streak: $streak day(s)")
     sb.appendLine()
