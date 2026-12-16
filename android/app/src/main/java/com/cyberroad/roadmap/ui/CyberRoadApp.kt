@@ -1,5 +1,7 @@
 package com.cyberroad.roadmap.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -13,6 +15,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -35,6 +39,8 @@ private fun isGatePassed(gates: Map<Int, String>, phaseId: Int): Boolean =
 fun CyberRoadApp(
     data: RoadmapData,
     initialState: RoadmapState,
+    themeMode: AppThemeMode,
+    onThemeModeChange: (AppThemeMode) -> Unit,
     onSaveCoreState: (RoadmapState) -> Unit,
     onSaveNote: (String, Int, String) -> Unit,
     onAddLog: (LogEntry) -> Unit,
@@ -62,11 +68,18 @@ fun CyberRoadApp(
 
     val today = LocalDate.now().toString()
     val cs = MaterialTheme.colorScheme
+    val isNothing = themeMode.isNothing
 
     fun updateState(transform: (RoadmapState) -> RoadmapState) {
         val updated = transform(state)
         state = updated
         onSaveCoreState(updated)
+    }
+
+    fun switchTheme(next: AppThemeMode) {
+        onThemeModeChange(next)
+        statusMsg = "Theme: ${next.label}"
+        updateState { it.copy(uiTheme = next.key) }
     }
 
     fun markToday(dates: Set<String>): Set<String> = dates + today
@@ -132,15 +145,22 @@ fun CyberRoadApp(
                             contentDescription = null
                         )
                     },
-                    text = { Text(if (focusMode) "Exit Focus" else "Focus Next") },
-                    containerColor = cs.primaryContainer,
-                    contentColor = cs.onPrimaryContainer
+                    text = {
+                        Text(
+                            if (isNothing) (if (focusMode) "EXIT FOCUS" else "FOCUS NEXT")
+                            else (if (focusMode) "Exit Focus" else "Focus Next"),
+                            fontFamily = if (isNothing) NdotFontFamily else FontFamily.Default
+                        )
+                    },
+                    containerColor = if (isNothing) cs.primary else cs.primaryContainer,
+                    contentColor = if (isNothing) cs.onPrimary else cs.onPrimaryContainer,
+                    shape = RoundedCornerShape(if (isNothing) 28.dp else 16.dp)
                 )
             }
         },
         bottomBar = {
             NavigationBar(
-                containerColor = cs.surfaceContainer,
+                containerColor = if (isNothing) cs.surfaceContainerLow else cs.surfaceContainer,
                 contentColor = cs.primary
             ) {
                 AppTab.entries.forEach { tab ->
@@ -154,7 +174,14 @@ fun CyberRoadApp(
                         selected = activeTab == tab,
                         onClick = { activeTab = tab },
                         icon = { Icon(icon, contentDescription = tab.label) },
-                        label = { Text(tab.label, fontSize = 11.sp, maxLines = 1) }
+                        label = {
+                            Text(
+                                if (isNothing) tab.label.uppercase() else tab.label,
+                                fontSize = 11.sp,
+                                fontFamily = if (isNothing) NdotFontFamily else FontFamily.Default,
+                                maxLines = 1
+                            )
+                        }
                     )
                 }
             }
@@ -166,10 +193,10 @@ fun CyberRoadApp(
                 .padding(innerPadding)
                 .background(cs.background)
         ) {
-            // Material 3 Header
+            // Header
             Surface(
                 color = cs.surfaceContainerLow,
-                tonalElevation = 3.dp,
+                tonalElevation = if (isNothing) 0.dp else 3.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
@@ -182,17 +209,28 @@ fun CyberRoadApp(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.weight(1f)
                         ) {
-                            Icon(
-                                Icons.Default.Shield,
-                                contentDescription = null,
-                                tint = cs.primary,
-                                modifier = Modifier.size(20.dp)
-                            )
+                            if (isNothing) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(10.dp)
+                                        .clip(RoundedCornerShape(5.dp))
+                                        .background(cs.primary)
+                                )
+                            } else {
+                                Icon(
+                                    Icons.Default.Shield,
+                                    contentDescription = null,
+                                    tint = cs.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                "CyberRoadmap",
-                                style = MaterialTheme.typography.titleMedium,
+                                if (isNothing) "CYBERROAD (1)" else "CyberRoadmap",
+                                fontFamily = if (isNothing) NdotFontFamily else FontFamily.Default,
+                                fontSize = if (isNothing) 19.sp else 18.sp,
                                 fontWeight = FontWeight.Bold,
+                                letterSpacing = if (isNothing) 1.2.sp else 0.sp,
                                 color = cs.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -205,11 +243,62 @@ fun CyberRoadApp(
                                 onShareText("cyber-roadmap-progress-$today.txt", report)
                             },
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
+                            shape = RoundedCornerShape(if (isNothing) 20.dp else 16.dp),
                             modifier = Modifier.height(34.dp)
                         ) {
                             Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(15.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Export", fontSize = 12.sp)
+                            Text(
+                                if (isNothing) "EXPORT" else "Export",
+                                fontSize = 11.sp,
+                                fontFamily = if (isNothing) NdotFontFamily else FontFamily.Default
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+
+                    // 3-Way Theme Switcher: Material 3 | Nothing Black | Nothing White
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        AppThemeMode.entries.forEach { mode ->
+                            val selected = themeMode == mode
+                            val btnShape = RoundedCornerShape(20.dp)
+                            if (selected) {
+                                Button(
+                                    onClick = { switchTheme(mode) },
+                                    modifier = Modifier.weight(1f).height(34.dp),
+                                    shape = btnShape,
+                                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
+                                ) {
+                                    Text(
+                                        mode.label,
+                                        fontSize = 10.sp,
+                                        fontFamily = if (isNothing) NdotFontFamily else FontFamily.Default,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            } else {
+                                OutlinedButton(
+                                    onClick = { switchTheme(mode) },
+                                    modifier = Modifier.weight(1f).height(34.dp),
+                                    shape = btnShape,
+                                    border = BorderStroke(1.dp, cs.outline),
+                                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
+                                ) {
+                                    Text(
+                                        mode.label,
+                                        fontSize = 10.sp,
+                                        fontFamily = if (isNothing) NdotFontFamily else FontFamily.Default,
+                                        color = cs.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
                         }
                     }
 
@@ -221,8 +310,9 @@ fun CyberRoadApp(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            "$doneTopics / $totalTopics topics ($overallPct%)",
-                            style = MaterialTheme.typography.bodyMedium,
+                            if (isNothing) "$doneTopics/$totalTopics TOPICS · $overallPct%" else "$doneTopics / $totalTopics topics ($overallPct%)",
+                            fontFamily = if (isNothing) NdotFontFamily else FontFamily.Default,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = cs.onBackground
                         )
@@ -230,13 +320,14 @@ fun CyberRoadApp(
                             Icon(
                                 Icons.Default.LocalFireDepartment,
                                 contentDescription = null,
-                                tint = cs.tertiary,
+                                tint = cs.primary,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(Modifier.width(4.dp))
                             Text(
-                                "$streak day${if (streak == 1) "" else "s"}",
-                                color = cs.tertiary,
+                                if (isNothing) "$streak DAY${if (streak == 1) "" else "S"}" else "$streak day${if (streak == 1) "" else "s"}",
+                                fontFamily = if (isNothing) NdotFontFamily else FontFamily.Default,
+                                color = cs.primary,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -245,29 +336,37 @@ fun CyberRoadApp(
 
                     Spacer(Modifier.height(6.dp))
 
-                    LinearProgressIndicator(
-                        progress = { overallPct / 100f },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(8.dp)
-                            .clip(RoundedCornerShape(8.dp)),
-                        color = cs.primary,
-                        trackColor = cs.surfaceContainerHighest,
-                    )
+                    if (isNothing) {
+                        NothingDotProgressBar(
+                            progress = overallPct / 100f,
+                            activeColor = cs.primary,
+                            inactiveColor = cs.surfaceContainerHighest
+                        )
+                    } else {
+                        LinearProgressIndicator(
+                            progress = { overallPct / 100f },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(8.dp)
+                                .clip(RoundedCornerShape(8.dp)),
+                            color = cs.primary,
+                            trackColor = cs.surfaceContainerHighest,
+                        )
+                    }
 
                     if (statusMsg != null) {
                         Spacer(Modifier.height(6.dp))
                         Text(
                             statusMsg!!,
                             color = cs.primary,
-                            fontSize = 12.sp,
+                            fontSize = 11.sp,
                             modifier = Modifier.clickable { statusMsg = null }
                         )
                     }
                 }
             }
 
-            HorizontalDivider(color = cs.outline.copy(alpha = 0.2f))
+            HorizontalDivider(color = cs.outline.copy(alpha = if (isNothing) 0.8f else 0.2f))
 
             when (activeTab) {
                 AppTab.ROADMAP -> {
@@ -285,6 +384,7 @@ fun CyberRoadApp(
                         if (!focusMode) {
                             item {
                                 CareerLevelCard(
+                                    isNothing = isNothing,
                                     data = data,
                                     careerPct = careerPct,
                                     topicPct = topicPct,
@@ -300,6 +400,7 @@ fun CyberRoadApp(
                         if (nextTopic != null) {
                             item {
                                 NextUpCard(
+                                    isNothing = isNothing,
                                     phase = nextTopic.first,
                                     topic = nextTopic.second,
                                     stepLabel = data.stepLabel(nextTopic.first),
@@ -312,6 +413,7 @@ fun CyberRoadApp(
                         items(phasesToShow, key = { it.id }) { phase ->
                             val isExpanded = focusMode || expandedPhases.contains(phase.id)
                             PhaseCard(
+                                isNothing = isNothing,
                                 phase = phase,
                                 stepLabel = data.stepLabel(phase),
                                 gatePrompt = data.gateText[phase.id],
@@ -356,7 +458,8 @@ fun CyberRoadApp(
                                 ) {
                                     Text(
                                         if (showOptional) "Hide Optional Tracks (${data.optionalOrder.size})"
-                                        else "Show Optional Tracks (${data.optionalOrder.size})"
+                                        else "Show Optional Tracks (${data.optionalOrder.size})",
+                                        fontFamily = if (isNothing) NdotFontFamily else FontFamily.Default
                                     )
                                 }
                             }
@@ -365,6 +468,7 @@ fun CyberRoadApp(
                                 val optPhases = data.optionalOrder.mapNotNull { data.phaseById(it) }
                                 items(optPhases, key = { it.id }) { phase ->
                                     PhaseCard(
+                                        isNothing = isNothing,
                                         phase = phase,
                                         stepLabel = data.stepLabel(phase),
                                         gatePrompt = null,
@@ -400,11 +504,12 @@ fun CyberRoadApp(
                 }
 
                 AppTab.CAREER_MAP -> {
-                    CareerAndMapScreen(data = data, state = state)
+                    CareerAndMapScreen(isNothing = isNothing, data = data, state = state)
                 }
 
                 AppTab.TRACKERS -> {
                     TrackersScreen(
+                        isNothing = isNothing,
                         data = data,
                         state = state,
                         onChangeProof = { id, delta ->
@@ -437,6 +542,7 @@ fun CyberRoadApp(
 
                 AppTab.NOSQL_LOG -> {
                     LogAndNoSqlScreen(
+                        isNothing = isNothing,
                         state = state,
                         today = today,
                         onAddLog = { text ->
@@ -480,25 +586,66 @@ fun CyberRoadApp(
 }
 
 @Composable
-private fun M3Card(
+private fun NothingDotProgressBar(
+    progress: Float,
+    activeColor: androidx.compose.ui.graphics.Color,
+    inactiveColor: androidx.compose.ui.graphics.Color,
+    dots: Int = 28
+) {
+    Canvas(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(10.dp)
+    ) {
+        val clamped = progress.coerceIn(0f, 1f)
+        val activeCount = (clamped * dots).toInt()
+        val step = size.width / dots
+        val radius = (minOf(step * 0.34f, size.height * 0.42f))
+        val cy = size.height / 2f
+        for (i in 0 until dots) {
+            val cx = step * i + step / 2f
+            drawCircle(
+                color = if (i < activeCount) activeColor else inactiveColor,
+                radius = radius,
+                center = Offset(cx, cy)
+            )
+        }
+    }
+}
+
+@Composable
+private fun ThemeCard(
+    isNothing: Boolean,
     highlighted: Boolean = false,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
-    ElevatedCard(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = if (highlighted) cs.primaryContainer else cs.surfaceContainerLow
-        ),
-        elevation = CardDefaults.elevatedCardElevation(defaultElevation = if (highlighted) 4.dp else 2.dp),
-        content = content
-    )
+    if (isNothing) {
+        Surface(
+            modifier = modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            color = if (highlighted) cs.surfaceContainerHigh else cs.surfaceContainerLow,
+            border = BorderStroke(1.dp, if (highlighted) cs.primary else cs.outline)
+        ) {
+            Column(content = content)
+        }
+    } else {
+        ElevatedCard(
+            modifier = modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.elevatedCardColors(
+                containerColor = if (highlighted) cs.primaryContainer else cs.surfaceContainerLow
+            ),
+            elevation = CardDefaults.elevatedCardElevation(defaultElevation = if (highlighted) 4.dp else 2.dp),
+            content = content
+        )
+    }
 }
 
 @Composable
 private fun CareerLevelCard(
+    isNothing: Boolean,
     data: RoadmapData,
     careerPct: Int,
     topicPct: Int,
@@ -512,15 +659,27 @@ private fun CareerLevelCard(
     val tier = data.currentTier(careerPct)
     val tierIdx = data.careerTiers.indexOf(tier)
 
-    M3Card {
+    ThemeCard(isNothing = isNothing) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("CAREER LEVEL", color = cs.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text(tier.label, color = cs.tertiary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "CAREER LEVEL",
+                    color = cs.primary,
+                    fontFamily = if (isNothing) NdotFontFamily else FontFamily.Default,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    if (isNothing) tier.label.uppercase() else tier.label,
+                    color = cs.onSurface,
+                    fontFamily = if (isNothing) NdotFontFamily else FontFamily.Default,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
             Spacer(Modifier.height(8.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -549,6 +708,7 @@ private fun CareerLevelCard(
 
 @Composable
 private fun NextUpCard(
+    isNothing: Boolean,
     phase: Phase,
     topic: Topic,
     stepLabel: String,
@@ -556,18 +716,19 @@ private fun NextUpCard(
     onOpenUrl: (String) -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
-    M3Card(highlighted = true, modifier = Modifier.clickable(onClick = onOpen)) {
+    ThemeCard(isNothing = isNothing, highlighted = true, modifier = Modifier.clickable(onClick = onOpen)) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 "NEXT UP · $stepLabel",
-                color = cs.onPrimaryContainer,
+                color = if (isNothing) cs.primary else cs.onPrimaryContainer,
+                fontFamily = if (isNothing) NdotFontFamily else FontFamily.Default,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 topic.title,
-                color = cs.onPrimaryContainer,
+                color = if (isNothing) cs.onSurface else cs.onPrimaryContainer,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold
             )
@@ -583,6 +744,7 @@ private fun NextUpCard(
 
 @Composable
 private fun PhaseCard(
+    isNothing: Boolean,
     phase: Phase,
     stepLabel: String,
     gatePrompt: String?,
@@ -603,7 +765,7 @@ private fun PhaseCard(
     val done = live.count { checked["${phase.id}-${it.originalIndex}"] == true }
     val gatePassed = Regex("^https?://\\S+$").matches(gateValue.trim())
 
-    M3Card {
+    ThemeCard(isNothing = isNothing) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier
@@ -614,19 +776,43 @@ private fun PhaseCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stepLabel, color = cs.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            stepLabel,
+                            color = cs.primary,
+                            fontFamily = if (isNothing) NdotFontFamily else FontFamily.Default,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                         if (gatePassed) {
                             Spacer(Modifier.width(8.dp))
-                            Text("GATE PASSED", color = cs.tertiary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                "GATE PASSED",
+                                color = cs.primary,
+                                fontFamily = if (isNothing) NdotFontFamily else FontFamily.Default,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     }
                     Spacer(Modifier.height(2.dp))
-                    Text(phase.title, color = cs.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        if (isNothing) phase.title.uppercase() else phase.title,
+                        color = cs.onSurface,
+                        fontFamily = if (isNothing) NdotFontFamily else FontFamily.Default,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                     Text(phase.tagline, color = cs.onSurfaceVariant, fontSize = 12.sp)
                 }
                 Spacer(Modifier.width(8.dp))
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("$done/${live.size}", color = cs.secondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        "$done/${live.size}",
+                        color = cs.secondary,
+                        fontFamily = if (isNothing) NdotFontFamily else FontFamily.Default,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                     Icon(
                         if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                         contentDescription = null,
@@ -637,7 +823,7 @@ private fun PhaseCard(
 
             if (isExpanded) {
                 Spacer(Modifier.height(10.dp))
-                HorizontalDivider(color = cs.outline.copy(alpha = 0.25f))
+                HorizontalDivider(color = cs.outline.copy(alpha = if (isNothing) 0.7f else 0.25f))
 
                 phase.video?.let { v ->
                     Spacer(Modifier.height(8.dp))
@@ -666,7 +852,13 @@ private fun PhaseCard(
                     if (topic.subGroup != null && topic.subGroup != lastSub) {
                         lastSub = topic.subGroup
                         Spacer(Modifier.height(10.dp))
-                        Text(topic.subGroup, color = cs.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            if (isNothing) topic.subGroup.uppercase() else topic.subGroup,
+                            color = cs.primary,
+                            fontFamily = if (isNothing) NdotFontFamily else FontFamily.Default,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
 
                     val key = "${phase.id}-${topic.originalIndex}"
@@ -718,16 +910,16 @@ private fun PhaseCard(
                                     )
                                     Text(
                                         "D${topic.difficulty}",
-                                        color = cs.tertiary,
+                                        color = cs.secondary,
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold
                                     )
                                     if (topic.applyReady) {
-                                        Text("AR", color = cs.secondary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        Text("AR", color = cs.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                     }
                                     Text(
                                         if (noteText.isNotEmpty()) "note*" else "+note",
-                                        color = if (noteText.isNotEmpty()) cs.secondary else cs.onSurfaceVariant,
+                                        color = if (noteText.isNotEmpty()) cs.primary else cs.onSurfaceVariant,
                                         fontSize = 11.sp,
                                         modifier = Modifier.clickable { onToggleNote(key) }
                                     )
@@ -762,16 +954,22 @@ private fun PhaseCard(
 
                 if (!phase.optional && gatePrompt != null) {
                     Spacer(Modifier.height(10.dp))
-                    HorizontalDivider(color = cs.outline.copy(alpha = 0.25f))
+                    HorizontalDivider(color = cs.outline.copy(alpha = if (isNothing) 0.7f else 0.25f))
                     Spacer(Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("GATE · PROOF LINK", color = cs.secondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            "GATE · PROOF LINK",
+                            color = cs.primary,
+                            fontFamily = if (isNothing) NdotFontFamily else FontFamily.Default,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                         Text(
                             if (gatePassed) "passed" else "not passed",
-                            color = if (gatePassed) cs.tertiary else cs.onSurfaceVariant,
+                            color = if (gatePassed) cs.primary else cs.onSurfaceVariant,
                             fontSize = 11.sp
                         )
                     }
@@ -793,7 +991,7 @@ private fun PhaseCard(
 }
 
 @Composable
-private fun CareerAndMapScreen(data: RoadmapData, state: RoadmapState) {
+private fun CareerAndMapScreen(isNothing: Boolean, data: RoadmapData, state: RoadmapState) {
     val cs = MaterialTheme.colorScheme
     fun arDone(ids: List<Int>): Boolean {
         if (ids.isEmpty()) return false
@@ -817,16 +1015,28 @@ private fun CareerAndMapScreen(data: RoadmapData, state: RoadmapState) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Text("PATH TO INCIDENT RESPONDER", color = cs.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(
+                "PATH TO INCIDENT RESPONDER",
+                color = cs.primary,
+                fontFamily = if (isNothing) NdotFontFamily else FontFamily.Default,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold
+            )
         }
         items(data.irLadder.size) { idx ->
             val st = data.irLadder[idx]
             val isCurrent = idx == currentStageIdx
-            M3Card(highlighted = isCurrent) {
+            ThemeCard(isNothing = isNothing, highlighted = isCurrent) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(st.label, color = cs.tertiary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        Text(st.title, color = cs.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text(st.label, color = cs.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            if (isNothing) st.title.uppercase() else st.title,
+                            color = cs.onSurface,
+                            fontFamily = if (isNothing) NdotFontFamily else FontFamily.Default,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                         if (isCurrent) {
                             Text("YOU ARE HERE", color = cs.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         }
@@ -841,15 +1051,21 @@ private fun CareerAndMapScreen(data: RoadmapData, state: RoadmapState) {
 
         item {
             Spacer(Modifier.height(6.dp))
-            Text("SKILLS MAP (14 EMPLOYER SKILLS)", color = cs.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(
+                "SKILLS MAP (14 EMPLOYER SKILLS)",
+                color = cs.primary,
+                fontFamily = if (isNothing) NdotFontFamily else FontFamily.Default,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold
+            )
         }
         items(data.skillsMap.size) { idx ->
             val sk = data.skillsMap[idx]
-            M3Card {
+            ThemeCard(isNothing = isNothing) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                         Text("${idx + 1}. ${sk.skill}", color = cs.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        Text(sk.tag, color = cs.secondary, fontSize = 11.sp)
+                        Text(sk.tag, color = cs.primary, fontSize = 11.sp)
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(sk.where, color = cs.onSurfaceVariant, fontSize = 12.sp)
@@ -859,10 +1075,16 @@ private fun CareerAndMapScreen(data: RoadmapData, state: RoadmapState) {
 
         item {
             Spacer(Modifier.height(6.dp))
-            Text("TARGET EMPLOYERS", color = cs.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(
+                "TARGET EMPLOYERS",
+                color = cs.primary,
+                fontFamily = if (isNothing) NdotFontFamily else FontFamily.Default,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold
+            )
         }
         items(data.targets) { t ->
-            M3Card {
+            ThemeCard(isNothing = isNothing) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                         Text(t.name, color = cs.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -872,17 +1094,23 @@ private fun CareerAndMapScreen(data: RoadmapData, state: RoadmapState) {
                     Spacer(Modifier.height(4.dp))
                     Text("Route: ${t.route}", color = cs.onSurface, fontSize = 12.sp)
                     Text("Prepare: ${t.prepare}", color = cs.onSurfaceVariant, fontSize = 11.sp)
-                    Text("Caveat: ${t.caveat}", color = cs.tertiary, fontSize = 11.sp)
+                    Text("Caveat: ${t.caveat}", color = cs.primary, fontSize = 11.sp)
                 }
             }
         }
 
         item {
             Spacer(Modifier.height(6.dp))
-            Text("WHERE THE FIELD IS HEADING (2030–2032)", color = cs.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(
+                "WHERE THE FIELD IS HEADING (2030–2032)",
+                color = cs.primary,
+                fontFamily = if (isNothing) NdotFontFamily else FontFamily.Default,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold
+            )
         }
         items(data.futureTrends) { f ->
-            M3Card {
+            ThemeCard(isNothing = isNothing) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text(f.trend, color = cs.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(4.dp))
@@ -894,10 +1122,16 @@ private fun CareerAndMapScreen(data: RoadmapData, state: RoadmapState) {
 
         item {
             Spacer(Modifier.height(6.dp))
-            Text("COLLEGE SYLLABUS MAP", color = cs.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(
+                "COLLEGE SYLLABUS MAP",
+                color = cs.primary,
+                fontFamily = if (isNothing) NdotFontFamily else FontFamily.Default,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold
+            )
         }
         items(data.syllabusRows) { r ->
-            M3Card {
+            ThemeCard(isNothing = isNothing) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                         Text(r.course, color = cs.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -914,6 +1148,7 @@ private fun CareerAndMapScreen(data: RoadmapData, state: RoadmapState) {
 
 @Composable
 private fun TrackersScreen(
+    isNothing: Boolean,
     data: RoadmapData,
     state: RoadmapState,
     onChangeProof: (String, Int) -> Unit,
@@ -933,11 +1168,18 @@ private fun TrackersScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Text("PROOF OF WORK", color = cs.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(
+                "PROOF OF WORK",
+                color = cs.primary,
+                fontFamily = if (isNothing) NdotFontFamily else FontFamily.Default,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold
+            )
         }
         items(data.proofItems, key = { it.id }) { item ->
             val count = state.proof[item.id] ?: 0
             CounterRow(
+                isNothing = isNothing,
                 label = item.label,
                 hint = item.hint,
                 valueText = "$count/${item.target}",
@@ -949,18 +1191,25 @@ private fun TrackersScreen(
 
         item {
             Spacer(Modifier.height(8.dp))
-            Text("JOB FUNNEL", color = cs.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(
+                "JOB FUNNEL",
+                color = cs.primary,
+                fontFamily = if (isNothing) NdotFontFamily else FontFamily.Default,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold
+            )
             Spacer(Modifier.height(6.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                RateChip("Reply", rate("replies", "applications"), Modifier.weight(1f))
-                RateChip("Interview", rate("interviews", "applications"), Modifier.weight(1f))
-                RateChip("Offer", rate("offers", "interviews"), Modifier.weight(1f))
+                RateChip(isNothing, "Reply", rate("replies", "applications"), Modifier.weight(1f))
+                RateChip(isNothing, "Interview", rate("interviews", "applications"), Modifier.weight(1f))
+                RateChip(isNothing, "Offer", rate("offers", "interviews"), Modifier.weight(1f))
             }
         }
         items(data.funnelItems, key = { it.id }) { item ->
             val count = state.funnel[item.id] ?: 0
             val text = if (item.target != null) "$count/${item.target}" else "$count"
             CounterRow(
+                isNothing = isNothing,
                 label = item.label,
                 hint = item.hint,
                 valueText = text,
@@ -971,9 +1220,14 @@ private fun TrackersScreen(
         }
 
         item {
-            M3Card {
+            ThemeCard(isNothing = isNothing) {
                 Column(modifier = Modifier.padding(14.dp)) {
-                    Text("CURRENT CGPA", color = cs.onSurfaceVariant, fontSize = 11.sp)
+                    Text(
+                        "CURRENT CGPA",
+                        color = cs.onSurfaceVariant,
+                        fontFamily = if (isNothing) NdotFontFamily else FontFamily.Default,
+                        fontSize = 11.sp
+                    )
                     Spacer(Modifier.height(6.dp))
                     OutlinedTextField(
                         value = state.cgpa,
@@ -990,25 +1244,28 @@ private fun TrackersScreen(
 }
 
 @Composable
-private fun RateChip(label: String, value: String, modifier: Modifier = Modifier) {
+private fun RateChip(isNothing: Boolean, label: String, value: String, modifier: Modifier = Modifier) {
     val cs = MaterialTheme.colorScheme
-    ElevatedCard(
-        modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.elevatedCardColors(containerColor = cs.surfaceContainer)
-    ) {
+    ThemeCard(isNothing = isNothing, modifier = modifier) {
         Column(
             modifier = Modifier.padding(10.dp).fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(label, color = cs.onSurfaceVariant, fontSize = 11.sp)
-            Text(value, color = cs.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text(
+                value,
+                color = cs.onSurface,
+                fontFamily = if (isNothing) NdotFontFamily else FontFamily.Default,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 }
 
 @Composable
 private fun CounterRow(
+    isNothing: Boolean,
     label: String,
     hint: String,
     valueText: String,
@@ -1017,7 +1274,7 @@ private fun CounterRow(
     onInc: () -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
-    M3Card {
+    ThemeCard(isNothing = isNothing) {
         Row(
             modifier = Modifier.padding(14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1034,7 +1291,13 @@ private fun CounterRow(
                 FilledTonalIconButton(onClick = onDec, modifier = Modifier.size(34.dp)) {
                     Icon(Icons.Default.Remove, contentDescription = "Decrease", modifier = Modifier.size(16.dp))
                 }
-                Text(valueText, color = cs.onBackground, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    valueText,
+                    color = cs.onBackground,
+                    fontFamily = if (isNothing) NdotFontFamily else FontFamily.Default,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
+                )
                 FilledTonalIconButton(onClick = onInc, modifier = Modifier.size(34.dp)) {
                     Icon(Icons.Default.Add, contentDescription = "Increase", modifier = Modifier.size(16.dp))
                 }
@@ -1045,6 +1308,7 @@ private fun CounterRow(
 
 @Composable
 private fun LogAndNoSqlScreen(
+    isNothing: Boolean,
     state: RoadmapState,
     today: String,
     onAddLog: (String) -> Unit,
@@ -1066,9 +1330,15 @@ private fun LogAndNoSqlScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            M3Card {
+            ThemeCard(isNothing = isNothing) {
                 Column(modifier = Modifier.padding(14.dp)) {
-                    Text("UNIFIED RUST NoSQL (redb)", color = cs.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        "UNIFIED RUST NoSQL (redb)",
+                        color = cs.primary,
+                        fontFamily = if (isNothing) NdotFontFamily else FontFamily.Default,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                     Spacer(Modifier.height(4.dp))
                     Text(
                         "Collections: state (1) · notes (${state.notes.size}) · logs (${state.logEntries.size}) · custom (${state.customRecords.size})",
@@ -1089,9 +1359,15 @@ private fun LogAndNoSqlScreen(
         }
 
         item {
-            M3Card {
+            ThemeCard(isNothing = isNothing) {
                 Column(modifier = Modifier.padding(14.dp)) {
-                    Text("DAILY LOG · $today", color = cs.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        "DAILY LOG · $today",
+                        color = cs.primary,
+                        fontFamily = if (isNothing) NdotFontFamily else FontFamily.Default,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                     Spacer(Modifier.height(6.dp))
                     OutlinedTextField(
                         value = logDraft,
@@ -1119,14 +1395,14 @@ private fun LogAndNoSqlScreen(
         }
 
         items(state.logEntries, key = { it.id }) { entry ->
-            M3Card {
+            ThemeCard(isNothing = isNothing) {
                 Row(
                     modifier = Modifier.padding(12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(entry.date, color = cs.secondary, fontSize = 10.sp)
+                        Text(entry.date, color = cs.primary, fontSize = 10.sp)
                         Text(entry.text, color = cs.onSurface, fontSize = 12.sp)
                     }
                     IconButton(onClick = { onDeleteLog(entry.id) }, modifier = Modifier.size(28.dp)) {
@@ -1137,9 +1413,15 @@ private fun LogAndNoSqlScreen(
         }
 
         item {
-            M3Card {
+            ThemeCard(isNothing = isNothing) {
                 Column(modifier = Modifier.padding(14.dp)) {
-                    Text("CUSTOM NoSQL DATA STORE", color = cs.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        "CUSTOM NoSQL DATA STORE",
+                        color = cs.primary,
+                        fontFamily = if (isNothing) NdotFontFamily else FontFamily.Default,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                     Spacer(Modifier.height(4.dp))
                     Text("Store CTF flags, lab IPs, cert notes, or any extra records.", color = cs.onSurfaceVariant, fontSize = 11.sp)
                     Spacer(Modifier.height(6.dp))
@@ -1183,7 +1465,7 @@ private fun LogAndNoSqlScreen(
         }
 
         items(state.customRecords, key = { it.id }) { rec ->
-            M3Card {
+            ThemeCard(isNothing = isNothing) {
                 Row(
                     modifier = Modifier.padding(12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -1214,7 +1496,7 @@ private fun buildProgressReport(
     streak: Int
 ): String {
     val sb = StringBuilder()
-    sb.appendLine("CYBERSECURITY ROADMAP — PROGRESS EXPORT (Rust NoSQL + Kotlin Material 3)")
+    sb.appendLine("CYBERSECURITY ROADMAP — PROGRESS EXPORT (Rust NoSQL + Kotlin)")
     sb.appendLine("Overall: $done/$total topics ($pct%)")
     sb.appendLine("Current streak: $streak day(s)")
     sb.appendLine()

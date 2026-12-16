@@ -47,6 +47,7 @@ class RoadmapRepository(private val db: CyberRoadDb) {
         }
 
         val cgpa = stateDoc?.optString("cgpa", "") ?: ""
+        val uiTheme = stateDoc?.optString("uiTheme", "m3") ?: "m3"
 
         val notes = mutableMapOf<String, String>()
         for ((id, doc) in db.listDocs(COL_NOTES)) {
@@ -81,6 +82,7 @@ class RoadmapRepository(private val db: CyberRoadDb) {
             gates = gates,
             funnel = funnel,
             cgpa = cgpa,
+            uiTheme = uiTheme,
             customRecords = custom
         )
     }
@@ -103,6 +105,7 @@ class RoadmapRepository(private val db: CyberRoadDb) {
                 state.funnel.forEach { (k, v) -> put(k, v) }
             })
             put("cgpa", state.cgpa)
+            put("uiTheme", state.uiTheme)
             put("updatedAt", LocalDate.now().toString())
         }
         db.putDoc(COL_STATE, STATE_DOC_ID, doc)
