@@ -209,7 +209,7 @@ fun CyberRoadApp(
                             }
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                if (isNothing) "PROGROAD (1)" else "ProgrammingRoadmap",
+                                if (isNothing) "CYBERPROG (1)" else "CyberProgramming",
                                 fontFamily = if (isNothing) NdotFontFamily else FontFamily.Default,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
@@ -908,15 +908,15 @@ private fun LogAndNoSqlScreen(
             ThemeCard(isNothing = isNothing) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text(
-                        "UNIFIED RUST NoSQL (redb)",
+                        "CYBERPROGRAMMING · v${com.cyberroad.roadmap.BuildConfig.VERSION_NAME}",
                         color = cs.primary,
                         fontFamily = if (isNothing) NdotFontFamily else FontFamily.Default,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
                     )
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(2.dp))
                     Text(
-                        "Collections: state (1) · notes (${state.notes.size}) · logs (${state.logEntries.size}) · custom (${state.customRecords.size})",
+                        "Rust NoSQL (redb) · state (1) · notes (${state.notes.size}) · logs (${state.logEntries.size}) · custom (${state.customRecords.size})",
                         color = cs.onSurfaceVariant,
                         fontSize = 11.sp
                     )

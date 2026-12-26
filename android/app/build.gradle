@@ -10,8 +10,10 @@ android {
         applicationId "com.cyberroad.roadmap"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2
-        versionName "2.0.0-rust-kotlin"
+        def sdf = new java.text.SimpleDateFormat("yyyy.MM.dd-HHmm", java.util.Locale.US)
+        sdf.setTimeZone(java.util.TimeZone.getTimeZone("Asia/Kolkata"))
+        versionCode = (int) (System.currentTimeMillis() / 60000L)
+        versionName = sdf.format(new java.util.Date())
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -33,6 +35,7 @@ android {
 
     buildFeatures {
         compose true
+        buildConfig true
     }
 }
 
