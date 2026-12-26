@@ -15,7 +15,7 @@ class RoadmapRepository(private val db: CyberRoadDb) {
         private const val COL_NOTES = "notes"
         private const val COL_LOGS = "logs"
         private const val COL_CUSTOM = "custom"
-        private const val STATE_DOC_ID = "roadmap_progress"
+        private const val STATE_DOC_ID = "programming_roadmap_progress"
     }
 
     fun loadState(): RoadmapState {
@@ -31,22 +31,11 @@ class RoadmapRepository(private val db: CyberRoadDb) {
             for (i in 0 until arr.length()) activityDates.add(arr.getString(i))
         }
 
-        val proof = mutableMapOf<String, Int>()
-        stateDoc?.optJSONObject("proof")?.let { obj ->
-            for (k in obj.keys()) proof[k] = obj.optInt(k, 0)
-        }
-
         val gates = mutableMapOf<Int, String>()
         stateDoc?.optJSONObject("gates")?.let { obj ->
             for (k in obj.keys()) gates[k.toInt()] = obj.optString(k, "")
         }
 
-        val funnel = mutableMapOf<String, Int>()
-        stateDoc?.optJSONObject("funnel")?.let { obj ->
-            for (k in obj.keys()) funnel[k] = obj.optInt(k, 0)
-        }
-
-        val cgpa = stateDoc?.optString("cgpa", "") ?: ""
         val uiTheme = stateDoc?.optString("uiTheme", "m3") ?: "m3"
 
         val notes = mutableMapOf<String, String>()
@@ -78,10 +67,7 @@ class RoadmapRepository(private val db: CyberRoadDb) {
             notes = notes,
             logEntries = logs,
             activityDates = activityDates,
-            proof = proof,
             gates = gates,
-            funnel = funnel,
-            cgpa = cgpa,
             uiTheme = uiTheme,
             customRecords = custom
         )
@@ -95,16 +81,9 @@ class RoadmapRepository(private val db: CyberRoadDb) {
             put("activityDates", JSONArray().apply {
                 state.activityDates.sorted().forEach { put(it) }
             })
-            put("proof", JSONObject().apply {
-                state.proof.forEach { (k, v) -> put(k, v) }
-            })
             put("gates", JSONObject().apply {
                 state.gates.forEach { (k, v) -> put(k.toString(), v) }
             })
-            put("funnel", JSONObject().apply {
-                state.funnel.forEach { (k, v) -> put(k, v) }
-            })
-            put("cgpa", state.cgpa)
             put("uiTheme", state.uiTheme)
             put("updatedAt", LocalDate.now().toString())
         }
@@ -146,19 +125,6 @@ class RoadmapRepository(private val db: CyberRoadDb) {
 
     fun deleteCustomRecord(id: String) {
         db.deleteDoc(COL_CUSTOM, id)
-    }
-
-    fun queryCustomByCategory(category: String): List<CustomRecord> {
-        val quoted = JSONObject.quote(category)
-        return db.queryDocs(COL_CUSTOM, "category", quoted).map { (id, doc) ->
-            CustomRecord(
-                id = id,
-                category = doc.optString("category", "general"),
-                title = doc.optString("title", ""),
-                payload = doc.optString("payload", ""),
-                createdAt = doc.optString("createdAt", "")
-            )
-        }
     }
 
     fun exportFullNoSqlSnapshot(): String = db.exportAll()
